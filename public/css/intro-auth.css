@@ -1,0 +1,632 @@
+/* ==========================================================================
+   PHASE 3: CINEMATIC 4-PHASE BRAND INTRO
+   ========================================================================== */
+.cinematic-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: #0B0B0B;
+  overflow: hidden;
+  perspective: 1200px;
+  user-select: none;
+}
+
+.intro-particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+.cinematic-intro[data-phase="reveal"] .intro-particles,
+.cinematic-intro[data-phase="zoom"] .intro-particles {
+  opacity: 1;
+}
+
+/* Volumetric Red Light Rays & Ambient Glow */
+.intro-rays {
+  position: absolute;
+  width: 160vmax;
+  height: 160vmax;
+  background:
+    conic-gradient(
+      from 0deg at 50% 50%,
+      transparent 0deg,
+      rgba(255, 0, 0, 0.07) 18deg,
+      transparent 40deg,
+      rgba(255, 0, 0, 0.04) 72deg,
+      transparent 110deg,
+      rgba(255, 0, 0, 0.08) 150deg,
+      transparent 190deg,
+      rgba(255, 0, 0, 0.05) 235deg,
+      transparent 280deg,
+      rgba(255, 0, 0, 0.07) 320deg,
+      transparent 360deg
+    );
+  opacity: 0;
+  transform: scale(0.75) rotate(0deg);
+  transition: opacity 0.9s ease, transform 3.2s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.intro-glow {
+  position: absolute;
+  width: min(520px, 85vw);
+  height: min(520px, 85vw);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 0, 0, 0.34) 0%, rgba(204, 0, 0, 0.12) 40%, transparent 72%);
+  filter: blur(28px);
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.8s ease, transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.cinematic-intro[data-phase="reveal"] .intro-rays {
+  opacity: 1;
+  transform: scale(1) rotate(18deg);
+}
+
+.cinematic-intro[data-phase="reveal"] .intro-glow {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Central 3D Play Emblem Stage */
+.intro-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: 24px;
+  text-align: center;
+  transform-style: preserve-3d;
+  will-change: transform, opacity, filter;
+  transition: transform 0.95s cubic-bezier(0.7, 0, 0.2, 1), opacity 0.55s ease, filter 0.7s ease;
+}
+
+.intro-logo-3d {
+  position: relative;
+  width: 124px;
+  height: 88px;
+  border-radius: 24px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #FF1F1F 0%, #FF0000 45%, #B80000 100%);
+  box-shadow:
+    0 20px 55px rgba(255, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.18) inset,
+    0 -8px 20px rgba(0, 0, 0, 0.35) inset;
+  opacity: 0;
+  transform: scale(0.65) rotateX(18deg) rotateY(-12deg) translateZ(-60px);
+  transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.65s ease;
+}
+
+.intro-logo-3d::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 26px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.35), transparent 55%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.intro-play-triangle {
+  width: 0;
+  height: 0;
+  margin-left: 7px;
+  border-style: solid;
+  border-width: 19px 0 19px 34px;
+  border-color: transparent transparent transparent #FFFFFF;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
+}
+
+.intro-brand-text {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.65s ease 0.22s, transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.22s;
+}
+
+.intro-brand-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 4vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #FFFFFF;
+}
+
+.intro-brand-sub {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+/* Phase 2: Reveal */
+.cinematic-intro[data-phase="reveal"] .intro-logo-3d {
+  opacity: 1;
+  transform: scale(1) rotateX(0deg) rotateY(0deg) translateZ(0);
+}
+
+.cinematic-intro[data-phase="reveal"] .intro-brand-text {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Phase 3: Camera Zoom into Play Button */
+.cinematic-intro[data-phase="zoom"] .intro-brand-text {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.95);
+  transition: opacity 0.25s ease, transform 0.3s ease;
+}
+
+.cinematic-intro[data-phase="zoom"] .intro-stage {
+  transform: scale(18);
+  filter: blur(2px);
+}
+
+.cinematic-intro[data-phase="zoom"] .intro-glow {
+  transform: scale(2.6);
+  opacity: 0.9;
+}
+
+/* Phase 4: Smooth Transition Out */
+.cinematic-intro[data-phase="transition"] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.cinematic-intro[data-phase="transition"] .intro-stage {
+  transform: scale(24);
+  opacity: 0;
+}
+
+.intro-skip {
+  position: absolute;
+  bottom: 28px;
+  right: 28px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(24, 24, 24, 0.72);
+  backdrop-filter: blur(10px);
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.intro-skip:hover {
+  background: rgba(255, 0, 0, 0.22);
+  border-color: rgba(255, 0, 0, 0.55);
+  color: #FFFFFF;
+}
+
+/* ==========================================================================
+   AUTH LOADING SCREEN
+   ========================================================================== */
+.auth-loading {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #0B0B0B;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 14px;
+  text-align: center;
+}
+
+.auth-loading-inner {
+  display: grid;
+  place-items: center;
+  gap: 14px;
+}
+
+.auth-loading-indicator {
+  width: 34px;
+  height: 34px;
+  border: 3px solid rgba(255, 255, 255, 0.12);
+  border-top-color: #FF0000;
+  border-radius: 50%;
+  animation: authSpin 0.8s linear infinite;
+}
+
+@keyframes authSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* ==========================================================================
+   PHASE 4: CINEMATIC AUTHENTICATION SCREEN
+   ========================================================================== */
+.auth-screen {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 18% 18%, rgba(255, 0, 0, 0.18), transparent 42%),
+    radial-gradient(circle at 82% 82%, rgba(204, 0, 0, 0.14), transparent 45%),
+    #0B0B0B;
+  overflow: hidden;
+  animation: authFadeIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes authFadeIn {
+  from { opacity: 0; transform: scale(1.015); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.auth-shell {
+  position: relative;
+  z-index: 1;
+  width: min(960px, 100%);
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #141414;
+  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.65);
+}
+
+/* Left Cinematic Showcase */
+.auth-showcase {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 40px 36px;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255, 0, 0, 0.24), transparent 60%),
+    linear-gradient(160deg, #181818 0%, #0E0E0E 100%);
+  color: #FFFFFF;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.brand-play-badge {
+  width: 44px;
+  height: 32px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #FF1F1F, #CC0000);
+  box-shadow: 0 8px 22px rgba(255, 0, 0, 0.38);
+  flex-shrink: 0;
+}
+
+.brand-play-badge::after {
+  content: "";
+  width: 0;
+  height: 0;
+  margin-left: 2px;
+  border-style: solid;
+  border-width: 6px 0 6px 11px;
+  border-color: transparent transparent transparent #FFFFFF;
+}
+
+.auth-brand-name {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.auth-showcase-body {
+  margin: 36px 0;
+}
+
+.auth-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 0, 0, 0.14);
+  border: 1px solid rgba(255, 0, 0, 0.28);
+  color: #FF6B6B;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.auth-showcase h2 {
+  margin: 16px 0 12px;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3vw, 32px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.auth-showcase p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+.auth-highlights {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-highlights li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 13px;
+}
+
+.auth-highlights .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #FF0000;
+  box-shadow: 0 0 10px rgba(255, 0, 0, 0.7);
+  flex-shrink: 0;
+}
+
+.auth-replay-btn {
+  align-self: flex-start;
+  margin-top: 20px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.auth-replay-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #FFFFFF;
+}
+
+/* Right White Crisp Form Panel */
+.auth-panel {
+  padding: clamp(26px, 5vw, 42px);
+  background: #FFFFFF;
+  color: #181818;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.auth-heading {
+  margin-bottom: 22px;
+}
+
+.auth-heading h1 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #181818;
+}
+
+.auth-heading p {
+  margin: 0;
+  color: #606060;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #F1F1F1;
+}
+
+.auth-tab {
+  min-height: 38px;
+  border: 0;
+  border-radius: 8px;
+  color: #606060;
+  background: transparent;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.auth-tab[aria-selected="true"] {
+  color: #181818;
+  background: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.auth-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.auth-form label {
+  display: block;
+  margin-top: 4px;
+  color: #606060;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.auth-panel .input {
+  background: #F8F8F8;
+  color: #181818;
+  border-color: #E5E5E5;
+}
+
+.auth-panel .input:focus {
+  background: #FFFFFF;
+  border-color: #FF0000;
+}
+
+.password-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42px;
+  gap: 8px;
+}
+
+.password-toggle {
+  width: 42px;
+  height: 42px;
+  background: #F8F8F8;
+  color: #606060;
+  border-color: #E5E5E5;
+}
+
+.password-toggle:hover {
+  background: #F1F1F1;
+  color: #181818;
+}
+
+.password-toggle .eye-off-icon { display: none; }
+.password-toggle[aria-pressed="true"] .eye-icon { display: none; }
+.password-toggle[aria-pressed="true"] .eye-off-icon { display: block; }
+
+.password-guidance {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #F8F8F8;
+  border: 1px solid #E5E5E5;
+}
+
+.password-rules {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.password-rule {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #606060;
+  font-size: 11.5px;
+}
+
+.password-rule[data-valid="true"] {
+  color: #0F9D58;
+  font-weight: 600;
+}
+
+.password-strength {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #606060;
+  font-size: 11.5px;
+}
+
+.password-strength-meter {
+  display: flex;
+  flex: 1;
+  max-width: 110px;
+  gap: 4px;
+}
+
+.password-strength-meter span {
+  height: 4px;
+  flex: 1;
+  border-radius: 4px;
+  background: #E5E5E5;
+  transition: background-color 0.2s ease;
+}
+
+.password-strength[data-level="weak"] .password-strength-meter span:nth-child(1) { background: #D93025; }
+.password-strength[data-level="medium"] .password-strength-meter span:nth-child(-n+2) { background: #E37400; }
+.password-strength[data-level="strong"] .password-strength-meter span { background: #0F9D58; }
+
+.auth-field-message {
+  margin: 0;
+  font-size: 11.5px;
+  color: #606060;
+}
+
+.auth-field-message.error {
+  color: #D93025;
+}
+
+.auth-submit-btn {
+  margin-top: 8px;
+  width: 100%;
+  min-height: 44px;
+  font-size: 14.5px;
+}
+
+.auth-message {
+  min-height: 20px;
+  margin: 14px 0 0;
+  color: #606060;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.auth-message.error {
+  color: #D93025;
+}
+
+@media (max-width: 820px) {
+  .auth-shell {
+    grid-template-columns: 1fr;
+    max-width: 460px;
+  }
+  .auth-showcase {
+    padding: 24px 26px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .auth-showcase-body {
+    margin: 18px 0 12px;
+  }
+  .auth-highlights {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .auth-screen {
+    padding: 14px;
+  }
+  .password-rules {
+    grid-template-columns: 1fr;
+  }
+}
