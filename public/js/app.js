@@ -536,8 +536,9 @@
     stage.innerHTML = `
       <div class="player-frame-wrap">
         <iframe
-          src="https://www.youtube.com/embed/${encodeURIComponent(activeTask.videoId)}?rel=0"
+          src="https://www.youtube.com/embed/${encodeURIComponent(activeTask.videoId)}?rel=0&origin=${encodeURIComponent(window.location.origin)}"
           title="${escapeHtml(activeTask.name)}"
+          referrerpolicy="strict-origin-when-cross-origin"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowfullscreen
         ></iframe>

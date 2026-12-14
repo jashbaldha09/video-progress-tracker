@@ -14,7 +14,7 @@ app.use((request, response, next) => {
   response.set({
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'no-referrer'
+    'Referrer-Policy': 'strict-origin-when-cross-origin'
   });
   next();
 });
