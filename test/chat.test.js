@@ -53,8 +53,8 @@ test('chat shares dashboard duration progress even when video count gives a diff
   assert.equal(snapshot, null);
 });
 
-const question = { role: 'user', text: 'How can I finish 10 hours in five days?' };
-const body = { messages: [question], context: '{"remainingVideoSeconds":36000}' };
+const question = { role: 'user', text: 'How long will my remaining videos take?' };
+const body = { messages: [question], context: '{"remainingVideoMinutes":120}' };
 
 async function request(chat, payload, token = 'valid') {
   const res = { setHeader() {}, end(value) { this.json = JSON.parse(value); } };
@@ -87,12 +87,18 @@ test('chat requires authentication and keeps credentials out of conversation dat
   const [url, options] = upstream.mock.calls[0].arguments;
   assert.equal(options.headers['x-goog-api-key'], 'private-test-key');
   assert.doesNotMatch(url + options.body, /private-test-key|alice|Bearer/);
-  assert.match(options.body, /36000/);
+  assert.match(options.body, /remainingVideoMinutes/);
   assert.equal(JSON.parse(options.body).contents[0].parts.at(-1).text, question.text);
 
   upstream.mock.mockImplementation(async () => Response.json({ error: 'private-test-key' }, { status: 429 }));
   const limited = await request(chat, { messages: [question] });
   assert.equal(limited.statusCode, 429);
   assert.doesNotMatch(limited.json.error, /private-test-key/);
-  assert.doesNotMatch(upstream.mock.calls[1].arguments[1].body, /36000/);
+  assert.doesNotMatch(upstream.mock.calls[1].arguments[1].body, /remainingVideoMinutes/);
+  assert.match(upstream.mock.calls[1].arguments[1].body, /NO QUEUE ACCESS/);
+
+  await request(chat, { ...body, messages: [{ role: 'user', text: 'Plan 10 hours of videos over five days' }] });
+  const scenario = upstream.mock.calls[2].arguments[1].body;
+  assert.doesNotMatch(scenario, /remainingVideoMinutes/);
+  assert.match(scenario, /Independent scenario/);
 });

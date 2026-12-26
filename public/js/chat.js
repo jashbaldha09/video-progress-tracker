@@ -118,7 +118,10 @@ window.StudyChat = function (currentProject, getProjects) {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token },
-        body: JSON.stringify({ messages: [...history, question], context }),
+        body: JSON.stringify({
+          messages: [...history, question], context,
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
+        }),
         signal: controller.signal
       });
       const result = await response.json().catch(() => ({}));
