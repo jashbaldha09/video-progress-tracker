@@ -9,6 +9,8 @@
     parseDuration,
     parseStudyTime,
     formatDuration,
+    formatStudyDuration,
+    getProjectMetrics,
     playlistIdFromUrl,
     readLegacyState,
     loadTheme,
@@ -372,17 +374,6 @@
   }
 
   /* ---------- Rendering Helpers ---------- */
-  function getProjectMetrics(project) {
-    const tasks = project?.tasks || [];
-    const completed = tasks.filter(t => t.done).length;
-    const remaining = tasks.length - completed;
-    const totalSec = tasks.reduce((sum, t) => sum + t.sec, 0);
-    const doneSec = tasks.filter(t => t.done).reduce((sum, t) => sum + t.sec, 0);
-    const remainingSec = tasks.filter(t => !t.done).reduce((sum, t) => sum + t.sec, 0);
-    const percent = totalSec ? Math.round((doneSec / totalSec) * 100) : 0;
-    return { tasks, completed, remaining, totalSec, doneSec, remainingSec, percent };
-  }
-
   function renderTaskList(project) {
     const mixed = project?.tasks.some(t => t.videoId) && project.tasks.some(t => !t.videoId);
     if (!mixed && ['youtube', 'manual'].includes(state.queueFilter)) state.queueFilter = 'all';
@@ -513,7 +504,7 @@
     } else {
       const effectiveDaily = dailySeconds * speed;
       const remainingDays = Math.ceil(metrics.remainingSec / effectiveDaily);
-      $('planResult').innerHTML = `<strong>${formatDuration(metrics.remainingSec)}</strong> left to watch.<br>At <strong>${speed}x</strong>, your daily time covers about <strong>${formatDuration(effectiveDaily)}</strong> of video. Estimated time remaining: <strong>${remainingDays} ${remainingDays === 1 ? 'day' : 'days'}</strong>.`;
+      $('planResult').innerHTML = `<strong>${formatStudyDuration(metrics.remainingSec)}</strong> left to watch.<br>At <strong>${speed}x</strong>, your daily time covers about <strong>${formatStudyDuration(effectiveDaily)}</strong> of video. Estimated time remaining: <strong>${remainingDays} ${remainingDays === 1 ? 'day' : 'days'}</strong>.`;
     }
   }
 
@@ -554,7 +545,7 @@
     $('heroProgressPct').textContent = `${metrics.percent}%`;
     $('heroProgressFill').style.width = `${metrics.percent}%`;
     $('heroProgressCompleted').textContent = `${metrics.completed} of ${metrics.tasks.length} completed`;
-    $('heroProgressDuration').textContent = `${formatDuration(metrics.doneSec)} completed / ${formatDuration(metrics.remainingSec)} remaining`;
+    $('heroProgressDuration').textContent = `${formatStudyDuration(metrics.doneSec)} completed / ${formatStudyDuration(metrics.remainingSec)} remaining`;
 
     const continueBtn = $('heroContinueBtn');
     continueBtn.disabled = !firstNext;

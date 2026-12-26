@@ -61,6 +61,25 @@ window.AppUtils = (() => {
     return Number(match[1]) * (unit === 'h' ? 3600 : unit === 'm' ? 60 : 1);
   }
 
+  function getProjectMetrics(project) {
+    const tasks = project?.tasks || [];
+    const completed = tasks.filter(t => t.done).length;
+    const remaining = tasks.length - completed;
+    const totalSec = tasks.reduce((sum, t) => sum + t.sec, 0);
+    const doneSec = tasks.reduce((sum, t) => sum + (t.done ? t.sec : 0), 0);
+    const remainingSec = totalSec - doneSec;
+    const percent = totalSec ? Math.round((doneSec / totalSec) * 100) : 0;
+    return { tasks, completed, remaining, totalSec, doneSec, remainingSec, percent };
+  }
+
+  function formatStudyDuration(seconds) {
+    if (seconds > 0 && seconds < 60) return 'under 1 min';
+    const minutes = Math.round(seconds / 60);
+    const hours = Math.floor(minutes / 60);
+    if (!hours) return `${minutes} min`;
+    return minutes % 60 ? `${hours}h ${minutes % 60}m` : `${hours}h`;
+  }
+
   function formatDuration(seconds) {
     const total = Math.max(0, Math.round(seconds));
     const hours = Math.floor(total / 3600);
@@ -173,6 +192,8 @@ window.AppUtils = (() => {
     youtubeThumb,
     parseDuration,
     parseStudyTime,
+    getProjectMetrics,
+    formatStudyDuration,
     formatDuration,
     formatTimestamp,
     playlistIdFromUrl,

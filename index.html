@@ -218,10 +218,6 @@
             <button class="btn btn-secondary btn-sm" aria-controls="importTool" aria-expanded="false" type="button">Import playlist</button>
             <button class="btn btn-secondary btn-sm" aria-controls="taskTool" aria-expanded="false" type="button">Add task</button>
             <button class="btn btn-secondary btn-sm" aria-controls="planTool" aria-expanded="false" type="button">Study plan</button>
-            <button class="btn btn-secondary btn-sm" id="openChat" aria-haspopup="dialog" type="button">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-6 4V5a1 1 0 0 1 1-1Z"/><path d="M7 9h10M7 13h6"/></svg>
-              Ask Gemini
-            </button>
           </div>
           <div class="panel" id="importTool" hidden>
             <label class="field-label" for="playlistUrl">Public YouTube playlist URL</label>
@@ -304,11 +300,18 @@
       </main>
     </div>
 
+    <button class="btn chat-launcher" id="openChat" aria-haspopup="dialog" aria-controls="studyChat" aria-label="Open StudyMate chat" title="Open StudyMate chat" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+        <path d="M8 3h8a6 6 0 0 1 6 6v4a6 6 0 0 1-6 6H9l-6 3 1-5a6 6 0 0 1-2-4V9a6 6 0 0 1 6-6Z"/>
+        <path fill="currentColor" stroke="none" d="M12 5.5Q12.6 10.4 17.5 11Q12.6 11.6 12 16.5Q11.4 11.6 6.5 11Q11.4 10.4 12 5.5Z"/>
+      </svg>
+      <span>StudyMate</span>
+    </button>
   </div>
 
   <dialog id="studyChat" aria-labelledby="chatTitle">
     <div class="chat-head">
-      <h2 class="panel-title" id="chatTitle">Ask Gemini</h2>
+      <h2 class="panel-title" id="chatTitle">StudyMate</h2>
       <button type="button" class="btn btn-ghost btn-sm" id="clearChat">Clear chat</button>
       <button type="button" class="icon-btn" id="closeChat" aria-label="Close chat">&times;</button>
     </div>
@@ -326,7 +329,7 @@
       <p id="chatStatus" role="status"></p>
     </div>
     <form id="chatForm">
-      <textarea rows="2" maxlength="2000" required id="chatQuestion" aria-label="Message Gemini" placeholder="Ask a question…" autofocus></textarea>
+      <textarea rows="2" maxlength="2000" required id="chatQuestion" aria-label="Message StudyMate" placeholder="Ask a question…" autofocus></textarea>
       <button class="btn btn-primary btn-sm" id="sendChat" type="submit">Send</button>
     </form>
   </dialog>

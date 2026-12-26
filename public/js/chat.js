@@ -1,7 +1,7 @@
 'use strict';
 
 window.StudyChat = function (currentProject) {
-  const { $, parseStudyTime } = window.AppUtils;
+  const { $, parseStudyTime, getProjectMetrics, formatStudyDuration } = window.AppUtils;
   const dialog = $('studyChat');
   const input = $('chatQuestion');
   const include = $('includeQueue');
@@ -14,17 +14,27 @@ window.StudyChat = function (currentProject) {
   function snapshot(project) {
     if (!include.checked || !project) return null;
     const remaining = project.tasks.filter(t => !t.done);
-    const sum = videos => remaining.reduce((total, t) =>
-      total + (Boolean(t.videoId) === videos ? t.sec : 0), 0);
+    const videos = project.tasks.filter(t => t.videoId);
+    const metrics = getProjectMetrics(project);
+    const pendingVideoSec = remaining.reduce((sum, t) => sum + (t.videoId ? t.sec : 0), 0);
+    const minutes = seconds => Number((seconds / 60).toFixed(3));
+    const daily = parseStudyTime(project.daily, project.dailyUnit);
     return JSON.stringify({
-      dailySeconds: parseStudyTime(project.daily, project.dailyUnit),
+      durationProgress: {
+        percent: metrics.percent,
+        completed: formatStudyDuration(metrics.doneSec),
+        total: formatStudyDuration(metrics.totalSec),
+        remaining: formatStudyDuration(metrics.remainingSec)
+      },
+      videoCounts: { completed: videos.filter(t => t.done).length, total: videos.length },
+      dailyMinutes: daily ? minutes(daily) : null,
       playbackSpeed: project.speedMultiplier || 1,
       completedCount: project.tasks.length - remaining.length,
       remainingCount: remaining.length,
-      remainingVideoSeconds: sum(true),
-      remainingManualSeconds: sum(false),
+      remainingVideoMinutes: minutes(pendingVideoSec),
+      remainingManualMinutes: minutes(metrics.remainingSec - pendingVideoSec),
       nextItemsInOrder: remaining.slice(0, 100).map(task => ({
-        title: task.name.slice(0, 80), seconds: task.sec, type: task.videoId ? 'video' : 'task'
+        title: task.name.slice(0, 80), minutes: minutes(task.sec), type: task.videoId ? 'video' : 'task'
       }))
     });
   }
@@ -85,7 +95,7 @@ window.StudyChat = function (currentProject) {
     $('chatWelcome').hidden = true;
     input.value = '';
     input.disabled = $('sendChat').disabled = true;
-    status.textContent = 'Gemini is thinking…';
+    status.textContent = 'StudyMate is thinking…';
     scroll.scrollTop = scroll.scrollHeight;
     try {
       const { data } = await window.AppApi.getClient().auth.getSession();

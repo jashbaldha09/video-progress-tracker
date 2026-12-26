@@ -406,7 +406,7 @@
   width: 100%;
   max-width: 1240px;
   margin: 0 auto;
-  padding: 24px clamp(16px, 3vw, 32px) 64px;
+  padding: 24px clamp(16px, 3vw, 32px) calc(96px + env(safe-area-inset-bottom));
   display: grid;
   gap: 24px;
 }
@@ -460,12 +460,27 @@
 }
 #heroProgressFill { height: 100%; background: var(--red); border-radius: inherit; }
 .tool-buttons { flex-wrap: wrap; gap: 8px; }
-#openChat { margin-left: auto; }
-#openChat svg { color: var(--red); }
+.chat-launcher {
+  position: fixed;
+  z-index: 29;
+  right: max(22px, env(safe-area-inset-right));
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  height: 50px;
+  padding: 0 19px;
+  border-radius: 999px;
+  background: var(--red-deep);
+  color: white;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .22);
+}
+.chat-launcher:hover { background: #ac0000; }
+.chat-launcher svg { width: 23px; height: 23px; }
 #studyChat[open] {
+  position: fixed;
+  inset: auto max(12px, min(2vw, 22px)) calc(12px + env(safe-area-inset-bottom)) auto;
+  margin: 0;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
-  width: min(590px, calc(100vw - 24px));
+  width: min(470px, calc(100vw - 24px));
   height: min(710px, 90dvh);
   overflow: hidden;
 }
@@ -513,8 +528,8 @@
   resize: none;
 }
 @media (max-width: 520px) {
-  .tool-buttons { display: grid; grid-template-columns: 1fr 1fr; }
-  #openChat { margin-left: 0; }
+  .chat-launcher { width: 50px; padding: 0; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .chat-launcher span { display: none; }
   .chat-head, #chatForm { padding: 10px; gap: 4px; }
   .chat-context, .chat-scroll { padding: 10px; }
   #chatQuestion { font-size: 16px; }
@@ -863,7 +878,7 @@
     display: none;
   }
   .panel { padding: 14px; }
-  .main-content { gap: 16px; padding: 16px 12px 32px; }
+  .main-content { gap: 16px; padding: 16px 12px calc(86px + env(safe-area-inset-bottom)); }
   .progress-panel { flex-direction: column; align-items: stretch; gap: 14px; }
   .tool-buttons button, .filter-chip { font-size: 12px; padding: 0 9px; }
   .tool-buttons button { flex: 1 0 auto; }

@@ -3,6 +3,41 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const supabase = require('../supabaseClient');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+test('chat shares dashboard duration progress even when video count gives a different percentage', async () => {
+  const elements = {};
+  const element = id => elements[id] ||= {
+    checked: true, addEventListener(type, handler) { this[type] = handler; }, append() {}
+  };
+  const window = { AppApi: { getClient: () => ({ auth: {
+    getSession: async () => ({ data: { session: { access_token: 'test' } } })
+  } }) } };
+  let snapshot;
+  const browser = vm.createContext({
+    window, AbortController, document: { getElementById: element, createElement: () => ({}) },
+    fetch: async (_, options) => {
+      snapshot = JSON.parse(JSON.parse(options.body).context);
+      return Response.json({ answer: 'OK' });
+    }
+  });
+  for (const file of ['utils', 'chat']) {
+    vm.runInContext(fs.readFileSync(require.resolve('../public/js/' + file + '.js'), 'utf8'), browser);
+  }
+  const tasks = Array.from({ length: 35 }, (_, i) => ({
+    videoId: String(i), name: 'Lesson', done: i < 17,
+    sec: i < 16 ? 2200 : i === 16 ? 3559 : i < 34 ? 1800 : 3087
+  }));
+  window.StudyChat(() => ({ tasks, daily: '60', dailyUnit: 'minutes' }));
+  element('chatQuestion').value = 'How much of my React course is complete?';
+  await element('chatForm').submit({ preventDefault() {} });
+  assert.deepEqual(snapshot.videoCounts, { completed: 17, total: 35 });
+  assert.deepEqual(snapshot.durationProgress, {
+    percent: 54, completed: '10h 46m', total: '20h 7m', remaining: '9h 21m'
+  });
+  assert.doesNotMatch(JSON.stringify(snapshot), /seconds|percentByCount/i);
+});
 
 const question = { role: 'user', text: 'How can I finish 10 hours in five days?' };
 const body = { messages: [question], context: '{"remainingVideoSeconds":36000}' };
