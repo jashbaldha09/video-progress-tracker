@@ -1127,7 +1127,7 @@
         seenPairs.add(pair);
       }
       const inserted = tasksToInsert.length ? await Api.createTasks(project.id, tasksToInsert) : [];
-      project.tasks.push(...inserted);
+      project.tasks = await Api.orderTasks([...project.tasks, ...inserted]);
       const added = inserted.length;
       $('playlistMessage').textContent = `Added ${added} video${added === 1 ? '' : 's'}; skipped ${pendingVideos.length - added} duplicate${pendingVideos.length - added === 1 ? '' : 's'}.`;
       pendingVideos = null;

@@ -62,6 +62,45 @@ window.AppApi = (() => {
     return (data || []).map(projectFromRow);
   }
 
+  const playlistOrders = new Map();
+
+  async function playlistOrder(playlistId) {
+    if (playlistOrders.has(playlistId)) return playlistOrders.get(playlistId);
+    try {
+      const ids = JSON.parse(localStorage.getItem(`youtubeOrder:${playlistId}`));
+      if (Array.isArray(ids) && ids.length) {
+        playlistOrders.set(playlistId, ids);
+        return ids;
+      }
+    } catch {}
+    // Older imports have no saved order. Keep tasks usable if YouTube is offline.
+    try {
+      await fetchPlaylist(playlistId);
+      return playlistOrders.get(playlistId);
+    } catch {
+      return [];
+    }
+  }
+
+  async function orderTasks(tasks) {
+    // Only exchange slots belonging to the same playlist, leaving manual tasks in place.
+    const groups = new Map();
+    tasks.forEach((task, index) => {
+      if (!task.playlistId || !task.videoId) return;
+      if (!groups.has(task.playlistId)) groups.set(task.playlistId, []);
+      groups.get(task.playlistId).push(index);
+    });
+    const ordered = tasks.slice();
+    await Promise.all(Array.from(groups, async ([playlistId, slots]) => {
+      const ids = await playlistOrder(playlistId);
+      const positions = new Map(ids.map((id, index) => [id, index]));
+      const rank = task => positions.get(task.videoId) ?? ids.length;
+      const videos = slots.map(index => tasks[index]).sort((a, b) => rank(a) - rank(b));
+      slots.forEach((index, i) => { ordered[index] = videos[i]; });
+    }));
+    return ordered;
+  }
+
   async function loadTasks(projectId) {
     await requireAuthenticatedUser();
     const { data, error } = await authClient
@@ -70,7 +109,7 @@ window.AppApi = (() => {
       .eq('project_id', projectId)
       .order('created_at', { ascending: true });
     if (error) reportDatabaseError('task load', error);
-    return (data || []).map(taskFromRow);
+    return orderTasks((data || []).map(taskFromRow));
   }
 
   async function createProject(name) {
@@ -216,6 +255,9 @@ window.AppApi = (() => {
       data = await response.json();
     } catch (error) {}
     if (!response.ok) throw new Error(data.error || 'Unable to load this playlist.');
+    const ids = [...new Set(data.videos.map(video => video.id))];
+    playlistOrders.set(playlistId, ids);
+    try { localStorage.setItem(`youtubeOrder:${playlistId}`, JSON.stringify(ids)); } catch {}
     return data;
   }
 
@@ -224,6 +266,7 @@ window.AppApi = (() => {
     getClient,
     loadProjects,
     loadTasks,
+    orderTasks,
     createProject,
     updateProject,
     deleteProject,

@@ -67,6 +67,9 @@ async function getPlaylist(playlistId, key) {
   } while (pageToken);
 
   if (!items.length) throw new HttpError(404, 'Playlist not found or it contains no public videos.');
+  if (items.every(item => Number.isInteger(item.snippet?.position))) {
+    items.sort((a, b) => a.snippet.position - b.snippet.position);
+  }
   const available = items.filter(item => {
     const title = item.snippet?.title || '';
     return item.contentDetails?.videoId && !/^(private|deleted) video$/i.test(title);
