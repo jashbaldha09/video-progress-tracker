@@ -11,7 +11,7 @@ async function boot(storage, userId) {
     if (!elements.has(id)) elements.set(id, {
       hidden: true, style: {}, dataset: {}, value: '',
       classList: { toggle() {}, add() {}, remove() {} },
-      addEventListener() {}, setAttribute() {}, querySelector: element
+      addEventListener(event, handler) { this[event] = handler; }, setAttribute() {}, querySelector: element
     });
     return elements.get(id);
   }
@@ -37,7 +37,7 @@ async function boot(storage, userId) {
       documentElement: element('html'), getElementById: element,
       querySelectorAll: () => [], addEventListener() {}
     },
-    localStorage: { getItem: () => null },
+    localStorage: { getItem: () => null, setItem() {} },
     sessionStorage: {
       getItem: key => storage.get(key) ?? null,
       setItem: (key, value) => storage.set(key, value),
@@ -54,6 +54,20 @@ async function boot(storage, userId) {
     await tick();
   } };
 }
+
+test('theme switches leave the queue and player untouched', async () => {
+  const { element, finish } = await boot(new Map(), 'alice');
+  await finish('React');
+  for (const id of ['taskList', 'playerFrame', 'playerDetails', 'projectList']) {
+    Object.defineProperty(element(id), 'innerHTML', {
+      set() { assert.fail('Theme toggle rebuilt ' + id); }
+    });
+  }
+  for (const theme of ['dark', 'light']) {
+    element('themeToggleBtn').click();
+    assert.equal(element('html').dataset.theme, theme);
+  }
+});
 
 test('cold load hides the empty dashboard, refresh restores progress before database replies', async () => {
   const storage = new Map();

@@ -517,12 +517,16 @@
     }
   }
 
-  function render() {
+  function applyTheme() {
     document.documentElement.dataset.theme = state.theme;
     const isDark = state.theme === 'dark';
-    $('themeToggleBtn').innerHTML = svg(isDark ? 'sun' : 'moon');
-    $('themeToggleBtn').title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+    const button = $('themeToggleBtn');
+    button.innerHTML = svg(isDark ? 'sun' : 'moon');
+    button.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+    button.setAttribute('aria-label', button.title);
+  }
 
+  function render() {
     const project = currentProject();
     const metrics = getProjectMetrics(project);
 
@@ -715,7 +719,7 @@
   const handleThemeToggle = () => {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     saveTheme(state.theme);
-    render();
+    applyTheme();
   };
   $('themeToggleBtn').addEventListener('click', handleThemeToggle);
 
@@ -1250,6 +1254,7 @@
   let savedSidebarState = null;
   try { savedSidebarState = sessionStorage.getItem(SIDEBAR_SESSION_KEY); } catch (e) {}
   setSidebarCollapsed(savedSidebarState === 'true', false);
+  applyTheme();
   render();
   initializeAuth();
 })();
