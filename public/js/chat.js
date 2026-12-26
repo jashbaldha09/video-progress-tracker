@@ -1,0 +1,121 @@
+'use strict';
+
+window.StudyChat = function (currentProject) {
+  const { $, parseStudyTime } = window.AppUtils;
+  const dialog = $('studyChat');
+  const input = $('chatQuestion');
+  const include = $('includeQueue');
+  const log = $('chatMessages');
+  const status = $('chatStatus');
+  const scroll = $('chatScroll');
+  let history = [];
+  let pending = null;
+
+  function snapshot(project) {
+    if (!include.checked || !project) return null;
+    const remaining = project.tasks.filter(t => !t.done);
+    const sum = videos => remaining.reduce((total, t) =>
+      total + (Boolean(t.videoId) === videos ? t.sec : 0), 0);
+    return JSON.stringify({
+      dailySeconds: parseStudyTime(project.daily, project.dailyUnit),
+      playbackSpeed: project.speedMultiplier || 1,
+      completedCount: project.tasks.length - remaining.length,
+      remainingCount: remaining.length,
+      remainingVideoSeconds: sum(true),
+      remainingManualSeconds: sum(false),
+      nextItemsInOrder: remaining.slice(0, 100).map(task => ({
+        title: task.name.slice(0, 80), seconds: task.sec, type: task.videoId ? 'video' : 'task'
+      }))
+    });
+  }
+
+  function clear() {
+    pending?.abort();
+    pending = null;
+    history = [];
+    log.replaceChildren();
+    input.value = status.textContent = '';
+    input.disabled = $('sendChat').disabled = false;
+    $('chatWelcome').hidden = false;
+  }
+
+  function privacy() {
+    $('chatPrivacy').textContent = include.checked
+      ? 'Gemini receives recent messages, progress totals, study settings and up to 100 upcoming titles and durations. Switching this off clears the chat.'
+      : 'Only recent chat messages are sent to Gemini. Switching this on clears the chat.';
+  }
+
+  $('openChat').addEventListener('click', () => {
+    privacy();
+    dialog.showModal();
+    scroll.scrollTop = scroll.scrollHeight;
+  });
+  $('closeChat').addEventListener('click', () => dialog.close());
+  $('clearChat').addEventListener('click', clear);
+  include.addEventListener('change', () => { clear(); privacy(); });
+  $('chatWelcome').addEventListener('click', event => {
+    if (!event.target.matches('button')) return;
+    input.value = event.target.textContent;
+    input.focus();
+  });
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      $('chatForm').requestSubmit();
+    }
+  });
+
+  function message(role, text) {
+    const row = document.createElement('div');
+    row.className = 'chat-' + role;
+    row.textContent = text;
+    log.append(row);
+    return row;
+  }
+
+  $('chatForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text || pending) return;
+    const controller = new AbortController();
+    pending = controller;
+    const context = snapshot(currentProject());
+    const question = { role: 'user', text };
+    const row = message('user', text);
+    $('chatWelcome').hidden = true;
+    input.value = '';
+    input.disabled = $('sendChat').disabled = true;
+    status.textContent = 'Gemini is thinking…';
+    scroll.scrollTop = scroll.scrollHeight;
+    try {
+      const { data } = await window.AppApi.getClient().auth.getSession();
+      if (!data.session) throw new Error('Sign in again to use chat.');
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token },
+        body: JSON.stringify({ messages: [...history, question], context }),
+        signal: controller.signal
+      });
+      const result = await response.json().catch(() => ({}));
+      if (pending !== controller) return;
+      if (!response.ok || !result.answer) throw new Error(result.error || 'Chat unavailable. Please retry.');
+      message('model', result.answer);
+      history = [...history, question, { role: 'model', text: result.answer.slice(0, 4000) }].slice(-8);
+      status.textContent = '';
+    } catch (error) {
+      if (pending !== controller) return;
+      row.remove();
+      input.value = text;
+      status.textContent = error.message || 'Unable to send. Please retry.';
+    } finally {
+      if (pending === controller) {
+        pending = null;
+        input.disabled = $('sendChat').disabled = false;
+        scroll.scrollTop = scroll.scrollHeight;
+        if (dialog.open) input.focus();
+      }
+    }
+  });
+
+  return { reset() { clear(); dialog.close(); } };
+};

@@ -55,12 +55,12 @@
         <div class="auth-showcase-body">
           <span class="auth-kicker">Video Learning Workspace</span>
           <h2>Turn every playlist into a structured learning journey.</h2>
-          <p>Import YouTube playlists, watch in a distraction-free player, and hit your daily study goals with real-time progress analytics.</p>
+          <p>Watch your playlists in order, mark lessons complete, and see how much study time remains.</p>
         </div>
         <div>
           <ul class="auth-highlights">
             <li><span class="dot" aria-hidden="true"></span><span>Instant YouTube playlist import &amp; deduplication</span></li>
-            <li><span class="dot" aria-hidden="true"></span><span>Integrated theater player with playlist queue</span></li>
+            <li><span class="dot" aria-hidden="true"></span><span>Watch videos directly in your queue</span></li>
             <li><span class="dot" aria-hidden="true"></span><span>Smart daily study planner &amp; speed estimates</span></li>
           </ul>
           <button class="auth-replay-btn" id="authReplayIntroBtn" type="button">↻ Replay Cinematic Intro</button>
@@ -147,37 +147,6 @@
         </button>
       </div>
 
-      <nav class="sidebar-nav" aria-label="Primary sections">
-        <button class="nav-item active" type="button" data-view="home" data-tooltip="Home">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>
-          <span class="nav-label">Home</span>
-        </button>
-        <button class="nav-item" type="button" data-view="projects" data-tooltip="My Projects">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
-          <span class="nav-label">My Projects</span>
-        </button>
-        <button class="nav-item" type="button" data-view="library" data-tooltip="Video Library">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/><path d="m16 12 5 3-5 3v-6Z"/></svg>
-          <span class="nav-label">Video Library</span>
-        </button>
-        <button class="nav-item" type="button" data-view="player" data-tooltip="Video Player">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
-          <span class="nav-label">Video Player</span>
-        </button>
-        <button class="nav-item" type="button" data-view="study-plan" data-tooltip="Study Plans">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <span class="nav-label">Study Plans</span>
-        </button>
-        <button class="nav-item" type="button" data-view="analytics" data-tooltip="Analytics">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-          <span class="nav-label">Analytics</span>
-        </button>
-        <button class="nav-item" type="button" data-view="settings" data-tooltip="Settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-          <span class="nav-label">Settings</span>
-        </button>
-      </nav>
-
       <div class="sidebar-projects">
         <div class="sidebar-section-title"><span>Projects</span></div>
         <div class="project-list" id="projectList" aria-label="Project list"></div>
@@ -205,25 +174,14 @@
           </div>
         </div>
 
-        <div class="topbar-search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input class="input" id="globalSearchInput" type="search" placeholder="Search videos or tasks..." aria-label="Search videos or tasks">
-        </div>
-
         <div class="topbar-right">
-          <div class="notif-wrapper">
-            <button class="icon-btn" id="notifBtn" type="button" aria-label="Workspace notifications" title="Workspace status">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-              <span class="notif-dot" id="notifDot" hidden></span>
-            </button>
-            <div class="dropdown-menu" id="notifMenu" hidden>
-              <div class="dropdown-header">
-                <strong>Workspace Status</strong>
-                <span id="notifSummaryText">All caught up</span>
-              </div>
+          <div class="project-menu">
+            <button class="icon-btn" type="button" id="projectOptions" title="Project options" aria-label="Project options" aria-expanded="false">&#8943;</button>
+            <div class="dropdown-menu" id="projectActions" hidden>
+              <button class="dropdown-item" id="renameProject" type="button">Rename project</button>
+              <button class="dropdown-item danger" id="deleteProject" type="button">Delete project</button>
             </div>
           </div>
-
           <button class="icon-btn" id="themeToggleBtn" type="button" aria-label="Toggle theme" title="Toggle theme"></button>
 
           <div class="profile-wrapper">
@@ -234,9 +192,7 @@
             <div class="dropdown-menu" id="profileMenu" hidden>
               <div class="dropdown-header">
                 <strong id="dropdownUserEmail">Account</strong>
-                <span>Signed in via Supabase</span>
               </div>
-              <button class="dropdown-item" id="menuSettingsBtn" type="button">Settings</button>
               <button class="dropdown-item" id="menuReplayIntroBtn" type="button">Replay Intro</button>
               <button class="dropdown-item danger" id="logoutMenuBtn" type="button">Log out</button>
             </div>
@@ -245,157 +201,61 @@
       </header>
 
       <main class="main-content">
-        <!-- HOME VIEW -->
-        <section class="view-panel" data-view-panel="home">
-          <div class="hero-banner">
-            <div>
-              <span class="hero-kicker">Active Learning Workspace</span>
-              <h2 class="hero-title" id="heroGreeting">Welcome to Video Progress Tracker</h2>
-              <p class="hero-subtitle" id="heroSubtitle">Organize YouTube playlists, track watch progress, and plan your daily study schedule.</p>
-              <div class="hero-actions">
-                <button class="btn btn-primary" id="heroContinueBtn" type="button">Continue Watching</button>
-                <button class="btn hero-btn-ghost" id="newProjectHeroBtn" type="button">+ New Project</button>
-                <button class="btn hero-btn-ghost" id="renameProject" type="button">Rename</button>
-                <button class="btn hero-btn-ghost" id="deleteProject" type="button">Delete</button>
-              </div>
+        <section class="panel progress-panel" aria-label="Project progress">
+          <div class="progress-summary">
+            <div class="progress-heading">
+              <strong id="heroProgressCompleted"></strong>
+              <strong id="heroProgressPct"></strong>
             </div>
-            <div class="hero-progress-card">
-              <div class="hero-progress-top">
-                <span class="hero-progress-label">Project Completion</span>
-                <span class="hero-progress-pct" id="heroProgressPct">0%</span>
-              </div>
-              <div class="hero-progress-track">
-                <div class="hero-progress-fill" id="heroProgressFill"></div>
-              </div>
-              <div class="hero-progress-meta">
-                <span id="heroProgressCompleted">0 of 0 completed</span>
-                <span id="heroProgressDuration">0s watched</span>
-              </div>
-            </div>
+            <div class="progress-track"><div id="heroProgressFill"></div></div>
+            <span class="panel-note" id="heroProgressDuration"></span>
           </div>
-
-          <section class="stats-grid" id="statsGrid" aria-label="Project statistics"></section>
-
-          <section class="panel">
-            <div class="panel-head">
-              <h2 class="panel-title">Continue Learning</h2>
-              <span class="panel-note">Next up in your active project</span>
-            </div>
-            <div class="video-grid" id="continueLearningGrid"></div>
-          </section>
-
-          <div class="dashboard-grid">
-            <div class="stack-col">
-              <section class="panel">
-                <div class="panel-head">
-                  <h2 class="panel-title">Add Task or Video</h2>
-                  <span class="panel-note">20 sec · 1.20 min · 3.20.10 = 3:10:20</span>
-                </div>
-                <form class="task-form" id="taskForm">
-                  <input class="input" id="taskName" type="text" maxlength="180" placeholder="What are you learning?" aria-label="Task name" required>
-                  <input class="input" id="taskDuration" type="text" inputmode="decimal" placeholder="Duration" aria-label="Task duration" required>
-                  <button class="btn btn-primary" type="submit">Add Task</button>
-                </form>
-                <p class="field-message" id="taskMessage" aria-live="polite"></p>
-                <details class="bulk-tasks">
-                  <summary>Add multiple tasks</summary>
-                  <form id="bulkTaskForm">
-                    <label class="field-label" for="bulkTaskInput">One task per line: task name | duration</label>
-                    <textarea class="textarea" id="bulkTaskInput" placeholder="Chapter 1 | 1.20&#10;Chapter 2 | 3.20.10"></textarea>
-                    <button class="btn btn-secondary" type="submit">Add Tasks</button>
-                    <p class="field-message" id="bulkTaskMessage" aria-live="polite"></p>
-                  </form>
-                </details>
-              </section>
-
-              <section class="panel">
-                <div class="panel-head">
-                  <h2 class="panel-title">Playlist &amp; Task Queue</h2>
-                  <span class="panel-note" id="taskCount"></span>
-                </div>
-                <div class="task-list" id="taskList"></div>
-              </section>
-            </div>
-
-            <div class="stack-col">
-              <section class="panel">
-                <div class="panel-head">
-                  <h2 class="panel-title">Import YouTube Playlist</h2>
-                  <span class="badge badge-red">YouTube API</span>
-                </div>
-                <label class="field-label" for="playlistUrl">Public playlist URL</label>
-                <input class="input" id="playlistUrl" type="url" placeholder="https://youtube.com/playlist?list=..." aria-label="YouTube playlist URL">
-                <button class="btn btn-secondary" id="previewPlaylist" type="button" style="margin-top:10px;width:100%">Find Videos</button>
-                <p class="field-message" id="playlistMessage" aria-live="polite"></p>
-                <div class="yt-preview hidden" id="playlistPreview">
-                  <p class="yt-preview-title" id="playlistTitle"></p>
-                  <div class="yt-preview-meta" id="playlistMeta"></div>
-                  <div class="yt-actions">
-                    <button class="btn btn-primary btn-sm" id="importPlaylist" type="button">Add Videos</button>
-                    <button class="btn btn-secondary btn-sm" id="cancelImport" type="button">Cancel</button>
-                  </div>
-                </div>
-              </section>
-            </div>
-          </div>
+          <button class="btn btn-primary" id="heroContinueBtn" type="button">Continue watching</button>
         </section>
 
-        <!-- PROJECTS VIEW -->
-        <section class="view-panel" data-view-panel="projects" hidden>
-          <div class="panel">
-            <div class="panel-head">
-              <div>
-                <h2 class="panel-title">My Projects</h2>
-                <p class="panel-note" style="margin:4px 0 0;">Manage your learning playlists and workspaces</p>
-              </div>
-              <button class="btn btn-primary btn-sm" id="projectsNewBtn" type="button">+ New Project</button>
-            </div>
-            <div class="projects-grid" id="projectsGrid"></div>
+        <section class="project-tools" aria-label="Project tools">
+          <div class="tool-buttons">
+            <button class="btn btn-secondary btn-sm" aria-controls="importTool" aria-expanded="false" type="button">Import playlist</button>
+            <button class="btn btn-secondary btn-sm" aria-controls="taskTool" aria-expanded="false" type="button">Add task</button>
+            <button class="btn btn-secondary btn-sm" aria-controls="planTool" aria-expanded="false" type="button">Study plan</button>
+            <button class="btn btn-secondary btn-sm" id="openChat" aria-haspopup="dialog" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-6 4V5a1 1 0 0 1 1-1Z"/><path d="M7 9h10M7 13h6"/></svg>
+              Ask Gemini
+            </button>
           </div>
-        </section>
-
-        <!-- VIDEO LIBRARY VIEW -->
-        <section class="view-panel" data-view-panel="library" hidden>
-          <div class="panel">
-            <div class="panel-head">
-              <div>
-                <h2 class="panel-title">Playlist &amp; Video Library</h2>
-                <p class="panel-note" style="margin:4px 0 0;">Filter and launch videos in your active project</p>
-              </div>
-              <div class="filter-bar">
-                <button class="filter-chip active" type="button" data-filter="all">All</button>
-                <button class="filter-chip" type="button" data-filter="pending">Pending</button>
-                <button class="filter-chip" type="button" data-filter="completed">Completed</button>
-                <button class="filter-chip" type="button" data-filter="youtube">YouTube</button>
-                <button class="filter-chip" type="button" data-filter="manual">Manual</button>
+          <div class="panel" id="importTool" hidden>
+            <label class="field-label" for="playlistUrl">Public YouTube playlist URL</label>
+            <input class="input" id="playlistUrl" type="url" placeholder="https://youtube.com/playlist?list=..." aria-label="YouTube playlist URL">
+            <button class="btn btn-secondary" id="previewPlaylist" type="button" style="margin-top:10px;width:100%">Find Videos</button>
+            <p class="field-message" id="playlistMessage" aria-live="polite"></p>
+            <div class="yt-preview hidden" id="playlistPreview">
+              <p class="yt-preview-title" id="playlistTitle"></p>
+              <div class="yt-preview-meta" id="playlistMeta"></div>
+              <div class="yt-actions">
+                <button class="btn btn-primary btn-sm" id="importPlaylist" type="button">Add Videos</button>
+                <button class="btn btn-secondary btn-sm" id="cancelImport" type="button">Cancel</button>
               </div>
             </div>
-            <div class="video-grid" id="libraryGrid"></div>
           </div>
-        </section>
-
-        <!-- VIDEO PLAYER VIEW -->
-        <section class="view-panel" data-view-panel="player" hidden>
-          <div class="player-layout">
-            <div class="player-stage" id="playerStage"></div>
-            <aside class="player-queue" aria-label="Playlist queue">
-              <div class="panel-head" style="margin-bottom:0">
-                <h2 class="panel-title">Playlist Queue</h2>
-              </div>
-              <div class="player-queue-list" id="playerQueueList"></div>
-            </aside>
+          <div class="panel" id="taskTool" hidden>
+            <p class="panel-note">Enter a duration in seconds, minutes.seconds or hours.minutes.seconds.</p>
+            <form class="task-form" id="taskForm">
+              <input class="input" id="taskName" type="text" maxlength="180" placeholder="What are you learning?" aria-label="Task name" required>
+              <input class="input" id="taskDuration" type="text" inputmode="decimal" placeholder="Duration" aria-label="Task duration" required>
+              <button class="btn btn-primary" type="submit">Add Task</button>
+            </form>
+            <p class="field-message" id="taskMessage" aria-live="polite"></p>
+            <details class="bulk-tasks">
+              <summary>Add multiple tasks</summary>
+              <form id="bulkTaskForm">
+                <label class="field-label" for="bulkTaskInput">One task per line: task name | duration</label>
+                <textarea class="textarea" id="bulkTaskInput" placeholder="Chapter 1 | 1.20&#10;Chapter 2 | 3.20.10"></textarea>
+                <button class="btn btn-secondary" type="submit">Add Tasks</button>
+                <p class="field-message" id="bulkTaskMessage" aria-live="polite"></p>
+              </form>
+            </details>
           </div>
-        </section>
-
-        <!-- STUDY PLANS VIEW -->
-        <section class="view-panel" data-view-panel="study-plan" hidden>
-          <div class="panel" style="max-width:620px;">
-            <div class="panel-head">
-              <div>
-                <h2 class="panel-title">Daily Study Plan</h2>
-                <p class="panel-note" style="margin:4px 0 0;">Set your daily watch goal and playback speed</p>
-              </div>
-            </div>
+          <div class="panel" id="planTool" hidden>
             <label class="field-label" for="dailyTime">Time available each day</label>
             <div class="planner-grid">
               <input class="input" id="dailyTime" type="text" inputmode="decimal" placeholder="e.g. 1.5" aria-label="Daily study time">
@@ -405,7 +265,7 @@
                 <option value="seconds">Seconds</option>
               </select>
             </div>
-            <label class="field-label" for="speedMultiplier" style="margin-top:14px;">Playback speed</label>
+            <label class="field-label" for="speedMultiplier" style="margin-top:14px;">Speed for time estimate</label>
             <select class="select" id="speedMultiplier" aria-label="Playback speed">
               <option value="0.5">0.5x</option>
               <option value="0.75">0.75x</option>
@@ -421,82 +281,55 @@
           </div>
         </section>
 
-        <!-- ANALYTICS VIEW -->
-        <section class="view-panel" data-view-panel="analytics" hidden>
-          <div class="analytics-grid">
-            <section class="panel">
-              <div class="panel-head">
-                <h2 class="panel-title">Active Project Completion</h2>
-                <span class="panel-note">Real-time watch breakdown</span>
-              </div>
-              <div id="analyticsDonut"></div>
-            </section>
-            <section class="panel">
-              <div class="panel-head">
-                <h2 class="panel-title">Project-wise Progress</h2>
-                <span class="panel-note">Across all your projects</span>
-              </div>
-              <div id="analyticsProjectBars"></div>
-            </section>
-          </div>
-        </section>
-
-        <!-- SETTINGS VIEW -->
-        <section class="view-panel" data-view-panel="settings" hidden>
-          <div class="panel" style="max-width:620px;display:grid;gap:18px;">
-            <div class="panel-head" style="margin-bottom:0">
-              <h2 class="panel-title">Workspace Settings</h2>
+        <div class="learning-layout">
+          <section class="player-stage" id="playerStage" aria-label="Video player" hidden>
+            <div class="player-frame-wrap" id="playerFrame"></div>
+            <div id="playerDetails"></div>
+          </section>
+          <section class="panel queue-panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Queue <span class="panel-note" id="taskCount"></span></h2>
+              <input class="input" id="globalSearchInput" type="search" placeholder="Search videos and tasks" aria-label="Search videos and tasks">
             </div>
-            <div class="legend-row">
-              <div>
-                <strong>Appearance Theme</strong>
-                <p class="panel-note" style="margin:3px 0 0;">Switch between crisp White/Red and Dark Cinematic mode</p>
-              </div>
-              <button class="btn btn-secondary btn-sm" id="themeSettingBtn" type="button">Switch Theme</button>
+            <div class="filter-bar" aria-label="Filter queue">
+                <button class="filter-chip active" type="button" data-filter="all">All</button>
+                <button class="filter-chip" type="button" data-filter="pending">Pending</button>
+                <button class="filter-chip" type="button" data-filter="completed">Completed</button>
+                <button class="filter-chip" type="button" data-filter="youtube">YouTube</button>
+                <button class="filter-chip" type="button" data-filter="manual">Manual</button>
             </div>
-            <div class="legend-row" style="padding-top:14px;border-top:1px solid var(--line);">
-              <div>
-                <strong>Cinematic Intro</strong>
-                <p class="panel-note" style="margin:3px 0 0;">Replay the full-screen brand introduction sequence</p>
-              </div>
-              <button class="btn btn-secondary btn-sm" id="settingsReplayIntroBtn" type="button">Replay Intro</button>
-            </div>
-            <div class="legend-row" style="padding-top:14px;border-top:1px solid var(--line);">
-              <div>
-                <strong>Account Session</strong>
-                <p class="panel-note" style="margin:3px 0 0;">Sign out of your current workspace session</p>
-              </div>
-              <button class="btn btn-danger btn-sm" id="settingsLogoutBtn" type="button">Log out</button>
-            </div>
-          </div>
-        </section>
+            <div class="task-list" id="taskList"></div>
+          </section>
+        </div>
       </main>
     </div>
 
-    <!-- Mobile Bottom Nav -->
-    <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
-      <button class="mobile-nav-btn active" type="button" data-view="home">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>
-        <span>Home</span>
-      </button>
-      <button class="mobile-nav-btn" type="button" data-view="projects">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
-        <span>Projects</span>
-      </button>
-      <button class="mobile-nav-btn" type="button" data-view="library">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/><path d="m16 12 5 3-5 3v-6Z"/></svg>
-        <span>Library</span>
-      </button>
-      <button class="mobile-nav-btn" type="button" data-view="player">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
-        <span>Player</span>
-      </button>
-      <button class="mobile-nav-btn" type="button" data-view="analytics">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-        <span>Stats</span>
-      </button>
-    </nav>
   </div>
+
+  <dialog id="studyChat" aria-labelledby="chatTitle">
+    <div class="chat-head">
+      <h2 class="panel-title" id="chatTitle">Ask Gemini</h2>
+      <button type="button" class="btn btn-ghost btn-sm" id="clearChat">Clear chat</button>
+      <button type="button" class="icon-btn" id="closeChat" aria-label="Close chat">&times;</button>
+    </div>
+    <div class="chat-context">
+      <label><input type="checkbox" id="includeQueue" checked> Use my current queue</label>
+      <p class="panel-note" id="chatPrivacy"></p>
+    </div>
+    <div class="chat-scroll" id="chatScroll">
+      <div id="chatWelcome">
+        <h3>What would you like to learn?</h3>
+        <button class="btn btn-secondary" type="button">Plan my remaining videos over five days.</button>
+        <button class="btn btn-secondary" type="button">I have 10 hours of videos and 5 days. How should I split my time?</button>
+      </div>
+      <div id="chatMessages" role="log" aria-label="Conversation"></div>
+      <p id="chatStatus" role="status"></p>
+    </div>
+    <form id="chatForm">
+      <textarea rows="2" maxlength="2000" required id="chatQuestion" aria-label="Message Gemini" placeholder="Ask a question…" autofocus></textarea>
+      <button class="btn btn-primary btn-sm" id="sendChat" type="submit">Send</button>
+    </form>
+  </dialog>
 
   <!-- Project Modal Dialog -->
   <dialog id="projectDialog" aria-labelledby="projectDialogTitle">
@@ -527,8 +360,8 @@
   <script src="/js/icons.js"></script>
   <script src="/js/utils.js"></script>
   <script src="/js/intro.js"></script>
-  <script src="/js/charts.js"></script>
   <script src="/js/api.js"></script>
+  <script src="/js/chat.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>

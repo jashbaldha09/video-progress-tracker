@@ -16,7 +16,6 @@
     showToast
   } = window.AppUtils;
   const { svg } = window.AppIcons;
-  const { renderCompletionDonut, renderProjectProgressBars } = window.AppCharts;
   const Api = window.AppApi;
 
   let pendingVideos = null;
@@ -35,13 +34,13 @@
     projects: [],
     current: null,
     theme: loadTheme(),
-    view: 'home',
     searchQuery: '',
-    libraryFilter: 'all',
+    queueFilter: 'all',
     activeVideoTaskId: null
   };
 
   const currentProject = () => state.projects.find(p => p.id === state.current) || state.projects[0] || null;
+  const chat = window.StudyChat?.(currentProject);
 
   function setAuthMessage(message, isError = false) {
     const el = $('authMessage');
@@ -114,22 +113,31 @@
     $('app').classList.toggle('mobile-drawer-open', open);
   }
 
-  function setView(viewName) {
-    state.view = viewName;
-    document.querySelectorAll('.nav-item[data-view], .mobile-nav-btn[data-view]').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.view === viewName);
+  function showTool(id) {
+    document.querySelectorAll('.tool-buttons button[aria-controls]').forEach(button => {
+      const target = button.getAttribute('aria-controls');
+      $(target).hidden = target !== id;
+      button.setAttribute('aria-expanded', String(target === id));
     });
-    document.querySelectorAll('.view-panel').forEach(panel => {
-      panel.hidden = panel.dataset.viewPanel !== viewName;
-    });
-    setMobileDrawer(false);
-    render();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function resetQueue() {
+    chat?.reset();
+    state.activeVideoTaskId = null;
+    state.searchQuery = $('globalSearchInput').value = '';
+    state.queueFilter = 'all';
+    showTool(null);
+    pendingVideos = null;
+    $('playlistUrl').value = '';
+    $('playlistPreview').classList.add('hidden');
+    $('playlistMessage').textContent = '';
   }
 
   function openVideoInPlayer(taskId) {
     state.activeVideoTaskId = taskId;
-    setView('player');
+    showTool(null);
+    render();
+    $('playerStage').scrollIntoView({ block: 'start', behavior: 'instant' });
   }
 
   /* ---------- Migration & Project Dialogs ---------- */
@@ -243,8 +251,7 @@
     if (!user || (activeUser && activeUser.id !== user.id)) {
       try { sessionStorage.removeItem(workspaceKey); } catch {}
       workspaceLoad = null;
-      state.activeVideoTaskId = null;
-      pendingVideos = null;
+      resetQueue();
       if ($('projectDialog').open) closeProjectDialog(true);
     }
     if (!user) {
@@ -376,79 +383,15 @@
     return { tasks, completed, remaining, totalSec, doneSec, remainingSec, percent };
   }
 
-  function renderStats(metrics) {
-    const cards = [
-      { label: 'Total Videos / Tasks', value: metrics.tasks.length, icon: 'listVideo' },
-      { label: 'Completed', value: metrics.completed, icon: 'checkCircle' },
-      { label: 'Remaining', value: metrics.remaining, icon: 'clock' },
-      { label: 'Total Duration', value: formatDuration(metrics.totalSec), icon: 'video' },
-      { label: 'Still to Watch', value: formatDuration(metrics.remainingSec), icon: 'playCircle' }
-    ];
-    $('statsGrid').innerHTML = cards.map(card => `
-      <div class="stat-card">
-        <div class="stat-top">
-          <span class="stat-label">${card.label}</span>
-          <span class="stat-icon">${svg(card.icon)}</span>
-        </div>
-        <div class="stat-value">${card.value}</div>
-        <div class="stat-accent-bar"></div>
-      </div>
-    `).join('');
-  }
-
-  function renderContinueLearning(project) {
-    const container = $('continueLearningGrid');
-    if (!project || !project.tasks.length) {
-      container.innerHTML = '<div class="empty-state">Import a YouTube playlist or add video tasks to see your Continue Learning queue.</div>';
-      return;
-    }
-    const queue = project.tasks.filter(t => !t.done).slice(0, 4);
-    const list = queue.length ? queue : project.tasks.slice(0, 4);
-    container.innerHTML = list.map(task => renderVideoCardHtml(task, project)).join('');
-  }
-
-  function renderVideoCardHtml(task, project) {
-    const thumb = youtubeThumb(task.videoId);
-    const pct = task.done ? 100 : 0;
-    return `
-      <article class="video-card" data-task-id="${escapeHtml(task.id)}">
-        <div class="video-thumb-wrap">
-          ${thumb
-            ? `<img class="video-thumb" src="${thumb}" alt="${escapeHtml(task.name)}" loading="lazy">`
-            : `<div class="video-thumb-fallback">${svg('video')}</div>`
-          }
-          ${task.videoId ? `
-            <div class="video-play-overlay">
-              <button class="video-play-circle" type="button" data-play-task="${escapeHtml(task.id)}" aria-label="Play ${escapeHtml(task.name)}">
-                ${svg('play')}
-              </button>
-            </div>
-          ` : ''}
-          <span class="video-status-pill badge ${task.done ? 'badge-success' : 'badge-red'}">${task.done ? 'Completed' : 'Up Next'}</span>
-          <span class="video-duration-pill">${formatDuration(task.sec)}</span>
-        </div>
-        <div class="video-card-body">
-          <h3 class="video-card-title">${escapeHtml(task.name)}</h3>
-          <div class="video-card-meta">
-            <span>${escapeHtml(project.name)}</span>
-            <span>${task.source === 'youtube' ? 'YouTube' : 'Manual'}</span>
-          </div>
-          <div class="video-card-progress"><span style="width:${pct}%"></span></div>
-          <div class="video-card-actions">
-            ${task.videoId
-              ? `<button class="btn btn-primary btn-sm" type="button" data-play-task="${escapeHtml(task.id)}">${svg('play')} Watch</button>`
-              : ''
-            }
-            <button class="btn btn-secondary btn-sm" type="button" data-toggle-task="${escapeHtml(task.id)}">
-              ${task.done ? 'Mark Pending' : 'Mark Done'}
-            </button>
-          </div>
-        </div>
-      </article>
-    `;
-  }
-
   function renderTaskList(project) {
+    const mixed = project?.tasks.some(t => t.videoId) && project.tasks.some(t => !t.videoId);
+    if (!mixed && ['youtube', 'manual'].includes(state.queueFilter)) state.queueFilter = 'all';
+    document.querySelectorAll('.filter-chip').forEach(chip => {
+      chip.hidden = !mixed && ['youtube', 'manual'].includes(chip.dataset.filter);
+      const selected = chip.dataset.filter === state.queueFilter;
+      chip.classList.toggle('active', selected);
+      chip.setAttribute('aria-pressed', String(selected));
+    });
     const listEl = $('taskList');
     if (!project) {
       listEl.innerHTML = '<div class="empty-state">Select or create a project to manage tasks.</div>';
@@ -456,7 +399,15 @@
       return;
     }
     const query = state.searchQuery.trim().toLowerCase();
-    const filtered = project.tasks.filter(t => !query || t.name.toLowerCase().includes(query));
+    const filtered = project.tasks.filter(task => {
+      if (query && !task.name.toLowerCase().includes(query)) return false;
+      if (state.queueFilter === 'pending') return !task.done;
+      if (state.queueFilter === 'completed') return task.done;
+      if (state.queueFilter === 'youtube') return Boolean(task.videoId);
+      if (state.queueFilter === 'manual') return !task.videoId;
+      return true;
+    });
+
     $('taskCount').textContent = `${filtered.length} ${filtered.length === 1 ? 'item' : 'items'}`;
 
     if (!project.tasksLoaded) {
@@ -464,21 +415,21 @@
       return;
     }
     if (!filtered.length) {
-      listEl.innerHTML = `<div class="empty-state">${query ? 'No tasks match your search.' : 'No tasks yet. Add one above or import a YouTube playlist.'}</div>`;
+      listEl.innerHTML = `<div class="empty-state">${project.tasks.length ? 'No items match this search or filter.' : 'Import a YouTube playlist or add a task to get started.'}</div>`;
       return;
     }
 
     listEl.innerHTML = filtered.map(task => {
       const thumb = youtubeThumb(task.videoId);
       return `
-        <div class="task-row ${task.done ? 'done' : ''} ${thumb ? '' : 'no-thumb'}" data-task-id="${escapeHtml(task.id)}">
+        <div class="task-row ${task.id === state.activeVideoTaskId ? 'playing' : ''} ${task.done ? 'done' : ''} ${thumb ? '' : 'no-thumb'}" data-task-id="${escapeHtml(task.id)}">
           <input class="task-checkbox" type="checkbox" aria-label="Mark ${escapeHtml(task.name)} complete" ${task.done ? 'checked' : ''}>
           ${thumb ? `<img class="task-mini-thumb" src="${thumb}" alt="" loading="lazy" data-play-task="${escapeHtml(task.id)}">` : ''}
           <div class="task-main">
             <span class="task-title">${escapeHtml(task.name)}</span>
             <div class="task-sub">
               <span>${formatDuration(task.sec)}</span>
-              ${task.source === 'youtube' ? '<span class="badge badge-red">YouTube</span>' : '<span class="badge badge-neutral">Task</span>'}
+              ${task.id === state.activeVideoTaskId ? '<span class="badge badge-red">Now playing</span>' : ''}
             </div>
           </div>
           <div class="task-actions">
@@ -491,81 +442,16 @@
     }).join('');
   }
 
-  function renderProjectsView() {
-    const grid = $('projectsGrid');
-    if (!state.projects.length) {
-      grid.innerHTML = '<div class="empty-state">No projects yet. Click "+ New Project" to create your first learning workspace.</div>';
-      return;
-    }
-    grid.innerHTML = state.projects.map(project => {
-      const m = getProjectMetrics(project);
-      const isActive = project.id === state.current;
-      return `
-        <article class="project-card ${isActive ? 'active' : ''}">
-          <div class="panel-head" style="margin-bottom:0">
-            <h3 class="panel-title">${escapeHtml(project.name)}</h3>
-            <span class="badge ${m.percent === 100 ? 'badge-success' : 'badge-red'}">${m.percent}%</span>
-          </div>
-          <p class="panel-note" style="margin:0">${m.completed} of ${m.tasks.length} videos completed · ${formatDuration(m.totalSec)} total</p>
-          <div class="bar-track"><div class="bar-fill" style="width:${m.percent}%"></div></div>
-          <div class="hero-actions">
-            <button class="btn ${isActive ? 'btn-primary' : 'btn-secondary'} btn-sm" type="button" data-open-project="${escapeHtml(project.id)}">
-              ${isActive ? 'Active Project' : 'Open Project'}
-            </button>
-            <button class="btn btn-ghost btn-sm" type="button" data-rename-project="${escapeHtml(project.id)}">${svg('edit')} Rename</button>
-            <button class="btn btn-danger btn-sm" type="button" data-delete-project="${escapeHtml(project.id)}">${svg('trash')}</button>
-          </div>
-        </article>
-      `;
-    }).join('');
-  }
-
-  function renderLibraryView(project) {
-    const grid = $('libraryGrid');
-    if (!project || !project.tasks.length) {
-      grid.innerHTML = '<div class="empty-state">Your library is empty for this project. Import a YouTube playlist or add tasks from Home.</div>';
-      return;
-    }
-    const query = state.searchQuery.trim().toLowerCase();
-    const filtered = project.tasks.filter(task => {
-      if (query && !task.name.toLowerCase().includes(query)) return false;
-      if (state.libraryFilter === 'pending') return !task.done;
-      if (state.libraryFilter === 'completed') return task.done;
-      if (state.libraryFilter === 'youtube') return task.source === 'youtube';
-      if (state.libraryFilter === 'manual') return task.source !== 'youtube';
-      return true;
-    });
-
-    if (!filtered.length) {
-      grid.innerHTML = '<div class="empty-state">No videos or tasks match the selected filter.</div>';
-      return;
-    }
-    grid.innerHTML = filtered.map(task => renderVideoCardHtml(task, project)).join('');
-  }
-
   function renderPlayerView(project) {
     const videoTasks = (project?.tasks || []).filter(t => t.videoId);
-    let activeTask = videoTasks.find(t => t.id === state.activeVideoTaskId)
-      || videoTasks.find(t => !t.done)
-      || videoTasks[0]
-      || null;
-
-    if (activeTask) state.activeVideoTaskId = activeTask.id;
-
-    const stage = $('playerStage');
-    const queue = $('playerQueueList');
-
+    const activeTask = videoTasks.find(t => t.id === state.activeVideoTaskId);
+    const frame = $('playerFrame');
+    $('playerStage').hidden = !activeTask;
     if (!activeTask) {
-      stage.innerHTML = `
-        <div class="player-empty-stage">
-          <div>
-            <p style="font-size:16px;font-weight:700;margin:0 0 8px;">No YouTube videos in this project yet</p>
-            <p style="font-size:13.5px;margin:0 0 16px;">Import a YouTube playlist from Home to watch videos directly inside Video Progress Tracker.</p>
-            <button class="btn btn-primary" type="button" data-go-home>Go to Home</button>
-          </div>
-        </div>
-      `;
-      queue.innerHTML = '<div class="empty-state">No playlist queue available.</div>';
+      frame.innerHTML = '';
+      frame.dataset.video = '';
+      $('playerDetails').innerHTML = '';
+      state.activeVideoTaskId = null;
       return;
     }
 
@@ -573,23 +459,26 @@
     const prevTask = idx > 0 ? videoTasks[idx - 1] : null;
     const nextTask = idx >= 0 && idx < videoTasks.length - 1 ? videoTasks[idx + 1] : null;
 
-    stage.innerHTML = `
-      <div class="player-frame-wrap">
+    // Keep the iframe mounted when completion, search or theme changes.
+    if (frame.dataset.video !== activeTask.videoId) {
+      frame.dataset.video = activeTask.videoId;
+      frame.innerHTML = `
         <iframe
           src="https://www.youtube.com/embed/${encodeURIComponent(activeTask.videoId)}?rel=0&origin=${encodeURIComponent(window.location.origin)}"
           title="${escapeHtml(activeTask.name)}"
           referrerpolicy="strict-origin-when-cross-origin"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowfullscreen
-        ></iframe>
-      </div>
+        ></iframe>`;
+    }
+    $('playerDetails').innerHTML = `
       <div class="player-info">
         <div class="player-info-head">
           <div>
             <h2 class="player-video-title">${escapeHtml(activeTask.name)}</h2>
             <p class="panel-note" style="margin:6px 0 0;">${escapeHtml(project.name)} · ${formatDuration(activeTask.sec)} · Video ${idx + 1} of ${videoTasks.length}</p>
           </div>
-          <span class="badge ${activeTask.done ? 'badge-success' : 'badge-red'}">${activeTask.done ? 'Completed' : 'In Progress'}</span>
+          <button type="button" class="icon-btn" data-close-player aria-label="Close player" title="Close player">&times;</button>
         </div>
         <div class="player-controls-bar">
           <div class="player-nav-group">
@@ -608,25 +497,6 @@
       </div>
     `;
 
-    queue.innerHTML = videoTasks.map(task => `
-      <button class="queue-item ${task.id === activeTask.id ? 'active' : ''}" type="button" data-play-task="${escapeHtml(task.id)}">
-        <img class="queue-thumb" src="${youtubeThumb(task.videoId)}" alt="" loading="lazy">
-        <div>
-          <div class="queue-title">${escapeHtml(task.name)}</div>
-          <div class="queue-meta">${formatDuration(task.sec)} · ${task.done ? 'Done' : 'Pending'}</div>
-        </div>
-      </button>
-    `).join('');
-  }
-
-  function renderAnalyticsView(project, metrics) {
-    $('analyticsDonut').innerHTML = renderCompletionDonut(
-      metrics.doneSec,
-      metrics.remainingSec,
-      metrics.completed,
-      metrics.tasks.length
-    );
-    $('analyticsProjectBars').innerHTML = renderProjectProgressBars(state.projects);
   }
 
   function renderStudyPlanSummary(project, metrics) {
@@ -652,7 +522,6 @@
     const isDark = state.theme === 'dark';
     $('themeToggleBtn').innerHTML = svg(isDark ? 'sun' : 'moon');
     $('themeToggleBtn').title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
-    $('themeSettingBtn').textContent = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
 
     const project = currentProject();
     const metrics = getProjectMetrics(project);
@@ -672,33 +541,24 @@
       `;
     }).join('');
 
-    // Topbar & Hero
+    // Project summary
     $('topbarProjectTitle').textContent = project
       ? project.name
       : !activeUser ? 'Sign in to continue' : !projectsLoaded ? 'Loading workspace...' : 'No projects yet';
 
-    const firstNext = project?.tasks.find(t => !t.done && t.videoId) || project?.tasks.find(t => t.videoId) || null;
-    $('heroGreeting').textContent = project ? `Keep moving on ${project.name}` : 'Welcome to Video Progress Tracker';
-    $('heroSubtitle').textContent = project
-      ? (metrics.remaining
-          ? `You have ${metrics.remaining} video${metrics.remaining === 1 ? '' : 's'} remaining (${formatDuration(metrics.remainingSec)} left). Pick up right where you left off.`
-          : 'You have completed every item in this project. Great work!')
-      : 'Organize YouTube playlists, track watch progress, and plan your daily study schedule.';
-
+    const firstNext = project?.tasks.find(t => !t.done && t.videoId);
     $('heroProgressPct').textContent = `${metrics.percent}%`;
     $('heroProgressFill').style.width = `${metrics.percent}%`;
     $('heroProgressCompleted').textContent = `${metrics.completed} of ${metrics.tasks.length} completed`;
-    $('heroProgressDuration').textContent = `${formatDuration(metrics.doneSec)} watched`;
+    $('heroProgressDuration').textContent = `${formatDuration(metrics.doneSec)} completed / ${formatDuration(metrics.remainingSec)} remaining`;
 
     const continueBtn = $('heroContinueBtn');
     continueBtn.disabled = !firstNext;
     continueBtn.dataset.playTask = firstNext ? firstNext.id : '';
 
-    // Notification indicator
-    $('notifDot').hidden = metrics.remaining === 0;
-    $('notifSummaryText').textContent = project
-      ? `${metrics.remaining} pending item${metrics.remaining === 1 ? '' : 's'} in ${project.name}`
-      : 'No active project selected';
+    continueBtn.hidden = !firstNext || Boolean(project?.tasks.some(t => t.id === state.activeVideoTaskId));
+    continueBtn.textContent = metrics.completed ? 'Continue watching' : 'Start watching';
+    $('projectOptions').disabled = !project;
 
     // Controls enabled state
     const hasProject = Boolean(project);
@@ -717,14 +577,9 @@
       $('speedMultiplier').value = String(project.speedMultiplier || 1);
     }
 
-    renderStats(metrics);
-    renderContinueLearning(project);
     renderTaskList(project);
     renderStudyPlanSummary(project, metrics);
-    renderProjectsView();
-    renderLibraryView(project);
-    if (state.view === 'player') renderPlayerView(project);
-    renderAnalyticsView(project, metrics);
+    renderPlayerView(project);
     updateDocumentTitle();
   }
 
@@ -732,6 +587,7 @@
   async function selectProject(projectId) {
     const project = state.projects.find(item => item.id === projectId);
     if (!project) return;
+    if (projectId !== state.current) resetQueue();
     state.current = projectId;
     if (!project.tasksLoaded) {
       project.tasks = [];
@@ -746,17 +602,25 @@
     }
     render();
     setMobileDrawer(false);
+    window.scrollTo({ top: 0 });
   }
 
   // Sidebar & Navigation clicks
   $('sidebarToggle').addEventListener('click', () => {
+    if ($('app').classList.contains('mobile-drawer-open')) {
+      setMobileDrawer(false);
+      return;
+    }
     setSidebarCollapsed(!$('app').classList.contains('sidebar-collapsed'));
   });
   $('mobileMenuBtn').addEventListener('click', () => setMobileDrawer(true));
   $('sidebarOverlay').addEventListener('click', () => setMobileDrawer(false));
 
-  document.querySelectorAll('.nav-item[data-view], .mobile-nav-btn[data-view]').forEach(btn => {
-    btn.addEventListener('click', () => setView(btn.dataset.view));
+  document.querySelectorAll('.tool-buttons button[aria-controls]').forEach(button => {
+    button.addEventListener('click', () => {
+      const id = button.getAttribute('aria-controls');
+      showTool($(id).hidden ? id : null);
+    });
   });
 
   $('projectList').addEventListener('click', event => {
@@ -765,33 +629,23 @@
   });
 
   $('newProject').addEventListener('click', () => openProjectDialog('create'));
-  $('newProjectHeroBtn').addEventListener('click', () => openProjectDialog('create'));
-  $('projectsNewBtn').addEventListener('click', () => openProjectDialog('create'));
   $('renameProject').addEventListener('click', () => openProjectDialog('rename'));
   $('deleteProject').addEventListener('click', () => openProjectDialog('delete'));
 
-  $('heroContinueBtn').addEventListener('click', () => {
-    const taskId = $('heroContinueBtn').dataset.playTask;
-    if (taskId) openVideoInPlayer(taskId);
-  });
-
-  // Topbar search & filter chips
+  // Queue search & filter chips
   $('globalSearchInput').addEventListener('input', event => {
     state.searchQuery = event.target.value;
-    render();
+    renderTaskList(currentProject());
   });
 
   document.querySelectorAll('.filter-chip[data-filter]').forEach(chip => {
     chip.addEventListener('click', () => {
-      state.libraryFilter = chip.dataset.filter;
-      document.querySelectorAll('.filter-chip[data-filter]').forEach(c => {
-        c.classList.toggle('active', c.dataset.filter === state.libraryFilter);
-      });
-      render();
+      state.queueFilter = chip.dataset.filter;
+      renderTaskList(currentProject());
     });
   });
 
-  // Delegated actions across cards, task list, player, and projects grid
+  // Delegated actions for the queue and player
   document.addEventListener('click', async event => {
     const playBtn = event.target.closest('[data-play-task]');
     if (playBtn && playBtn.dataset.playTask) {
@@ -824,34 +678,16 @@
       return;
     }
 
-    const openProjBtn = event.target.closest('[data-open-project]');
-    if (openProjBtn) {
-      await selectProject(openProjBtn.dataset.openProject);
-      setView('home');
-      return;
+    if (event.target.closest('[data-close-player]')) {
+      state.activeVideoTaskId = null;
+      render();
+      window.scrollTo({ top: 0 });
     }
-
-    const renameProjBtn = event.target.closest('[data-rename-project]');
-    if (renameProjBtn) {
-      await selectProject(renameProjBtn.dataset.renameProject);
-      openProjectDialog('rename');
-      return;
-    }
-
-    const deleteProjBtn = event.target.closest('[data-delete-project]');
-    if (deleteProjBtn) {
-      await selectProject(deleteProjBtn.dataset.deleteProject);
-      openProjectDialog('delete');
-      return;
-    }
-
     if (event.target.closest('[data-go-home]')) {
-      setView('home');
-      return;
+      setMobileDrawer(false);
+      window.scrollTo({ top: 0 });
     }
-
-    // Close dropdowns when clicking outside
-    if (!event.target.closest('.notif-wrapper')) $('notifMenu').hidden = true;
+    if (!event.target.closest('#projectOptions')) toggleProjectActions(false);
     if (!event.target.closest('.profile-wrapper')) $('profileMenu').hidden = true;
   });
 
@@ -863,26 +699,18 @@
   });
 
   // Dropdown toggles
-  $('notifBtn').addEventListener('click', () => {
-    $('profileMenu').hidden = true;
-    $('notifMenu').hidden = !$('notifMenu').hidden;
-  });
+  function toggleProjectActions(open) {
+    $('projectActions').hidden = !open;
+    $('projectOptions').setAttribute('aria-expanded', String(open));
+  }
+  $('projectOptions').addEventListener('click', () => toggleProjectActions($('projectActions').hidden));
   $('profileBtn').addEventListener('click', () => {
-    $('notifMenu').hidden = true;
     $('profileMenu').hidden = !$('profileMenu').hidden;
-  });
-  $('menuSettingsBtn').addEventListener('click', () => {
-    $('profileMenu').hidden = true;
-    setView('settings');
   });
   $('menuReplayIntroBtn').addEventListener('click', () => {
     $('profileMenu').hidden = true;
     window.CinematicIntro.play({ force: true });
   });
-  $('settingsReplayIntroBtn').addEventListener('click', () => {
-    window.CinematicIntro.play({ force: true });
-  });
-
   // Theme toggle
   const handleThemeToggle = () => {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
@@ -890,7 +718,6 @@
     render();
   };
   $('themeToggleBtn').addEventListener('click', handleThemeToggle);
-  $('themeSettingBtn').addEventListener('click', handleThemeToggle);
 
   // Project Dialog
   $('projectDialogClose').addEventListener('click', () => closeProjectDialog());
@@ -933,6 +760,7 @@
       try {
         await Api.deleteProject(project.id);
         state.projects = state.projects.filter(item => item.id !== project.id);
+        resetQueue();
         state.current = state.projects[0]?.id || null;
         render();
         closeProjectDialog();
@@ -983,6 +811,8 @@
     try {
       const project = await Api.createProject(name);
       state.projects.push(project);
+      resetQueue();
+      setMobileDrawer(false);
       state.current = project.id;
       render();
       closeProjectDialog(true);
@@ -1107,6 +937,7 @@
 
   // YouTube Playlist Preview & Import
   $('previewPlaylist').addEventListener('click', async () => {
+    const projectId = currentProject()?.id;
     const playlistId = playlistIdFromUrl($('playlistUrl').value.trim());
     pendingVideos = null;
     $('playlistPreview').classList.add('hidden');
@@ -1121,6 +952,7 @@
     $('playlistMessage').classList.remove('error');
     try {
       const playlist = await Api.fetchPlaylist(playlistId);
+      if (currentProject()?.id !== projectId) return;
       pendingVideos = playlist.videos.map(video => ({ ...video, playlistId }));
       const total = pendingVideos.reduce((sum, v) => sum + v.sec, 0);
       $('playlistTitle').textContent = playlist.title;
@@ -1139,6 +971,7 @@
 
   $('importPlaylist').addEventListener('click', async () => {
     if (!pendingVideos) return;
+    const videos = pendingVideos;
     const project = currentProject();
     if (!project) {
       $('playlistMessage').textContent = 'Create a project before adding these videos.';
@@ -1152,7 +985,7 @@
       const seenVideos = new Set(existingTasks.map(t => t.videoId).filter(Boolean));
       const seenPairs = new Set(existingTasks.filter(t => t.videoId && t.playlistId).map(t => `${t.videoId}:${t.playlistId}`));
       const tasksToInsert = [];
-      for (const video of pendingVideos) {
+      for (const video of videos) {
         const pair = `${video.id}:${video.playlistId}`;
         if (seenVideos.has(video.id) || seenPairs.has(pair)) continue;
         tasksToInsert.push({
@@ -1167,7 +1000,13 @@
         seenPairs.add(pair);
       }
       const inserted = tasksToInsert.length ? await Api.createTasks(project.id, tasksToInsert) : [];
-      project.tasks = await Api.orderTasks([...project.tasks, ...inserted]);
+      const target = state.projects.find(item => item.id === project.id);
+      if (!target) return;
+      target.tasks = await Api.orderTasks([...target.tasks, ...inserted]);
+      if (pendingVideos !== videos) {
+        render();
+        return;
+      }
       const added = inserted.length;
       $('playlistMessage').textContent = `Added ${added} video${added === 1 ? '' : 's'}; skipped ${pendingVideos.length - added} duplicate${pendingVideos.length - added === 1 ? '' : 's'}.`;
       pendingVideos = null;
@@ -1289,7 +1128,6 @@
     }
   };
   $('logoutMenuBtn').addEventListener('click', handleLogout);
-  $('settingsLogoutBtn').addEventListener('click', handleLogout);
 
   $('authForm').addEventListener('submit', async event => {
     event.preventDefault();
