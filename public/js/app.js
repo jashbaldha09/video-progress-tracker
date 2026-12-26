@@ -72,9 +72,10 @@
 
   function showSession(session) {
     const user = session?.user || null;
-    $('authLoading').hidden = true;
+    const ready = user && activeUser?.id === user.id && projectsLoaded;
+    $('authLoading').hidden = !user || Boolean(ready);
     $('authScreen').hidden = Boolean(user);
-    $('app').hidden = !user;
+    $('app').hidden = !ready;
 
     const email = user?.email || '';
     $('userEmailLabel').textContent = email;
@@ -212,15 +213,46 @@
   }
 
   /* ---------- Workspace Data Loading ---------- */
+  const workspaceKey = 'trackerWorkspaceV1';
+
+  function readWorkspace(userId) {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(workspaceKey));
+      if (saved?.userId === userId && Array.isArray(saved.projects) &&
+          saved.projects.every(p => p?.id && p.tasksLoaded && Array.isArray(p.tasks))) {
+        return saved;
+      }
+    } catch {}
+    return null;
+  }
+
+  function saveWorkspace() {
+    if (!activeUser || !projectsLoaded || projectsLoadError) return;
+    try {
+      sessionStorage.setItem(workspaceKey, JSON.stringify({
+        userId: activeUser.id, projects: state.projects, current: state.current
+      }));
+    } catch {
+      try { sessionStorage.removeItem(workspaceKey); } catch {}
+    }
+  }
+
+  window.addEventListener('pagehide', saveWorkspace);
+
   async function activateUser(user) {
+    if (!user || (activeUser && activeUser.id !== user.id)) {
+      try { sessionStorage.removeItem(workspaceKey); } catch {}
+      workspaceLoad = null;
+      state.activeVideoTaskId = null;
+      pendingVideos = null;
+      if ($('projectDialog').open) closeProjectDialog(true);
+    }
     if (!user) {
       activeUser = null;
       state.projects = [];
       state.current = null;
-      workspaceLoad = null;
       projectsLoaded = false;
       projectsLoadError = false;
-      if (projectDialogMode === 'first-create') closeProjectDialog(true);
       render();
       return;
     }
@@ -231,50 +263,58 @@
     }
 
     activeUser = user;
-    if (workspaceLoad?.userId === user.id) return workspaceLoad.promise;
-
-    state.projects = [];
-    state.current = null;
-    projectsLoaded = false;
+    const load = { userId: user.id };
+    workspaceLoad = load;
+    const saved = readWorkspace(user.id);
+    state.projects = saved?.projects || [];
+    state.current = saved?.current || state.projects[0]?.id || null;
+    projectsLoaded = Boolean(saved);
     projectsLoadError = false;
-    render();
+    if (saved) {
+      render();
+      showSession({ user });
+    }
+    const initialProjects = JSON.stringify(state.projects);
 
-    const promise = (async () => {
-      const marker = `progressTrackerSupabaseMigrated_${user.id}`;
-      const hasLegacy = Boolean(readLegacyState()?.projects?.length);
-      if (hasLegacy && localStorage.getItem(marker) !== 'true') {
-        const approved = await promptMigration();
-        if (approved && localStorage.getItem(marker) !== 'true') return;
-      }
-      if (activeUser?.id !== user.id) return;
-
+    load.promise = (async () => {
       try {
+        const marker = `progressTrackerSupabaseMigrated_${user.id}`;
+        const hasLegacy = Boolean(readLegacyState()?.projects?.length);
+        if (hasLegacy && localStorage.getItem(marker) !== 'true') {
+          await promptMigration();
+        }
+        if (workspaceLoad !== load) return;
         const projects = await Api.loadProjects();
-        if (activeUser?.id !== user.id) return;
-        for (const project of projects) {
+        if (workspaceLoad !== load) return;
+        await Promise.all(projects.map(async project => {
           project.tasks = await Api.loadTasks(project.id);
           project.tasksLoaded = true;
+        }));
+        if (workspaceLoad !== load) return;
+        // Keep edits made while the refresh was in flight, and avoid restarting playback.
+        if (JSON.stringify(state.projects) !== initialProjects) return;
+        projectsLoaded = true;
+        if (!saved || JSON.stringify(projects) !== initialProjects) {
+          state.projects = projects;
+          if (!projects.some(p => p.id === state.current)) state.current = projects[0]?.id || null;
+          render();
         }
-        if (activeUser?.id !== user.id) return;
-        state.projects = projects;
-        state.current = projects[0]?.id || null;
-        projectsLoaded = true;
-        render();
-        if (!projects.length && activeUser?.id === user.id) openProjectDialog('first-create');
+        showSession({ user });
+        saveWorkspace();
+        if (!projects.length && !$('projectDialog').open) openProjectDialog('first-create');
       } catch (error) {
+        if (workspaceLoad !== load) return;
         console.error('Unable to load tracker data.', error);
-        state.projects = [];
-        state.current = null;
         projectsLoaded = true;
-        projectsLoadError = true;
-        render();
-        showToast('Unable to load projects.', 'error');
+        projectsLoadError = !saved;
+        if (!saved) render();
+        showSession({ user });
+        showToast(saved ? 'Could not refresh. Showing saved progress.' : 'Unable to load projects.', 'error');
       }
     })();
 
-    workspaceLoad = { userId: user.id, promise };
-    await promise;
-    if (workspaceLoad?.userId === user.id) workspaceLoad = null;
+    await load.promise;
+    if (workspaceLoad === load) workspaceLoad = null;
   }
 
   /* ---------- Task Completion Optimistic Persistence ---------- */
@@ -1351,6 +1391,7 @@
         showSession(data.session);
         await activateUser(data.session.user);
       } else {
+        try { sessionStorage.removeItem(workspaceKey); } catch {}
         window.CinematicIntro.play({
           onComplete: () => {
             showSession(null);

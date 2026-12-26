@@ -52,8 +52,9 @@ window.AppApi = (() => {
     throw error;
   }
 
+  // Supabase attaches the session to reads and RLS scopes the results.
+  // Avoid an additional auth network request before each query.
   async function loadProjects() {
-    await requireAuthenticatedUser();
     const { data, error } = await authClient
       .from('projects')
       .select('id,user_id,name,daily_study_time,created_at,updated_at')
@@ -102,7 +103,6 @@ window.AppApi = (() => {
   }
 
   async function loadTasks(projectId) {
-    await requireAuthenticatedUser();
     const { data, error } = await authClient
       .from('tasks')
       .select('id,project_id,name,duration_seconds,done,source_type,video_id,playlist_id,created_at,updated_at')
