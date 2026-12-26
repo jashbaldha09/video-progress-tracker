@@ -29,14 +29,28 @@ test('chat shares dashboard duration progress even when video count gives a diff
     videoId: String(i), name: 'Lesson', done: i < 17,
     sec: i < 16 ? 2200 : i === 16 ? 3559 : i < 34 ? 1800 : 3087
   }));
-  window.StudyChat(() => ({ tasks, daily: '60', dailyUnit: 'minutes' }));
+  tasks.forEach((task, i) => { task.playlistId = i < 17 ? 'finished' : 'active'; });
+  const project = { tasks, daily: '60', dailyUnit: 'minutes' };
+  const projects = [project, { tasks: [
+    { videoId: 'v1', playlistId: 'active' },
+    { videoId: 'v2', playlistId: 'other' },
+    { name: 'Manual task' }
+  ] }, { tasks: [] }, { tasks: [] }];
+  window.StudyChat(() => project, () => projects);
   element('chatQuestion').value = 'How much of my React course is complete?';
   await element('chatForm').submit({ preventDefault() {} });
   assert.deepEqual(snapshot.videoCounts, { completed: 17, total: 35 });
+  assert.equal(snapshot.playlistsAcrossProjects, 3);
+  assert.equal(snapshot.playlistsInCurrentProject, 2);
+  assert.equal(snapshot.projectCount, 4);
   assert.deepEqual(snapshot.durationProgress, {
     percent: 54, completed: '10h 46m', total: '20h 7m', remaining: '9h 21m'
   });
   assert.doesNotMatch(JSON.stringify(snapshot), /seconds|percentByCount/i);
+  element('includeQueue').checked = false;
+  element('chatQuestion').value = 'How many playlists are there?';
+  await element('chatForm').submit({ preventDefault() {} });
+  assert.equal(snapshot, null);
 });
 
 const question = { role: 'user', text: 'How can I finish 10 hours in five days?' };

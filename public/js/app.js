@@ -42,7 +42,7 @@
   };
 
   const currentProject = () => state.projects.find(p => p.id === state.current) || state.projects[0] || null;
-  const chat = window.StudyChat?.(currentProject);
+  const chat = window.StudyChat?.(currentProject, () => state.projects);
 
   function setAuthMessage(message, isError = false) {
     const el = $('authMessage');

@@ -1,6 +1,6 @@
 'use strict';
 
-window.StudyChat = function (currentProject) {
+window.StudyChat = function (currentProject, getProjects) {
   const { $, parseStudyTime, getProjectMetrics, formatStudyDuration } = window.AppUtils;
   const dialog = $('studyChat');
   const input = $('chatQuestion');
@@ -12,14 +12,29 @@ window.StudyChat = function (currentProject) {
   let pending = null;
 
   function snapshot(project) {
-    if (!include.checked || !project) return null;
+    if (!include.checked) return null;
+    const projects = getProjects();
+    const playlistIds = new Set();
+    for (const item of projects) {
+      for (const task of item.tasks) {
+        if (task.videoId && task.playlistId) playlistIds.add(task.playlistId);
+      }
+    }
+    const counts = {
+      projectCount: projects.length,
+      playlistsAcrossProjects: playlistIds.size,
+      playlistsInCurrentProject: 0
+    };
+    if (!project) return JSON.stringify(counts);
     const remaining = project.tasks.filter(t => !t.done);
     const videos = project.tasks.filter(t => t.videoId);
+    counts.playlistsInCurrentProject = new Set(videos.map(t => t.playlistId).filter(Boolean)).size;
     const metrics = getProjectMetrics(project);
     const pendingVideoSec = remaining.reduce((sum, t) => sum + (t.videoId ? t.sec : 0), 0);
     const minutes = seconds => Number((seconds / 60).toFixed(3));
     const daily = parseStudyTime(project.daily, project.dailyUnit);
     return JSON.stringify({
+      ...counts,
       durationProgress: {
         percent: metrics.percent,
         completed: formatStudyDuration(metrics.doneSec),
@@ -51,7 +66,7 @@ window.StudyChat = function (currentProject) {
 
   function privacy() {
     $('chatPrivacy').textContent = include.checked
-      ? 'Gemini receives recent messages, progress totals, study settings and up to 100 upcoming titles and durations. Switching this off clears the chat.'
+      ? 'Gemini receives recent messages, project and playlist counts, current progress, study settings and up to 100 upcoming titles and durations. Switching this off clears the chat.'
       : 'Only recent chat messages are sent to Gemini. Switching this on clears the chat.';
   }
 
