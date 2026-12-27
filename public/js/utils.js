@@ -33,7 +33,7 @@ window.AppUtils = (() => {
       return seconds < 60 ? minutes * 60 + seconds : null;
     }
     if (dotClock.length === 3 && dotClock.every(part => /^\d+$/.test(part))) {
-      const [hours, seconds, minutes] = dotClock.map(Number);
+      const [hours, minutes, seconds] = dotClock.map(Number);
       return seconds < 60 && minutes < 60 ? hours * 3600 + minutes * 60 + seconds : null;
     }
     const clock = raw.split(':');
@@ -90,12 +90,13 @@ window.AppUtils = (() => {
     return `${secs}s`;
   }
 
-  function formatTimestamp(seconds) {
+  function formatTimestamp(seconds, includeHours = false) {
     const total = Math.max(0, Math.round(seconds));
     const hours = Math.floor(total / 3600);
     const minutes = Math.floor((total % 3600) / 60);
     const secs = total % 60;
     const pad = n => String(n).padStart(2, '0');
+    if (includeHours) return [hours, minutes, secs].map(pad).join(':');
     return hours ? `${hours}:${pad(minutes)}:${pad(secs)}` : `${minutes}:${pad(secs)}`;
   }
 

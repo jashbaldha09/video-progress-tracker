@@ -6,6 +6,48 @@ const supabase = require('../supabaseClient');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
+test('viewing sessions retain the time cap when the user changes the starting video', async () => {
+  const elements = {};
+  const messages = [];
+  const element = id => elements[id] ||= {
+    checked: true, addEventListener(type, handler) { this[type] = handler; },
+    append(row) { messages.push(row); }
+  };
+  const window = {};
+  const browser = vm.createContext({
+    window, AbortController, document: { getElementById: element, createElement: () => ({}) }
+  });
+  for (const file of ['utils', 'chat']) {
+    vm.runInContext(fs.readFileSync(require.resolve('../public/js/' + file + '.js'), 'utf8'), browser);
+  }
+  const tasks = [46, 34, 27, 33, 28, 44, 62, 44, 30, 26].map((minutes, i) => ({
+    videoId: String(i), name: i === 1 ? 'ENV and Appwrite in React project' :
+      i === 7 ? 'Adding form and slug values' : 'Lesson ' + i, sec: minutes * 60
+  }));
+  const project = { tasks, daily: '60', dailyUnit: 'minutes' };
+  window.StudyChat(() => project, () => [project]);
+  async function ask(value) {
+    element('chatQuestion').value = value;
+    await element('chatForm').submit({ preventDefault() {} });
+    return messages.at(-1).textContent;
+  }
+  assert.equal(window.AppUtils.parseDuration('4.30.00'), 16200);
+  assert.match(await ask('see to complete 4.30.00 in hhmmss how much should i watch today in react chai aur code'), /04:30:00/);
+  const reply = await ask('dont consider 4th one video start from ENV and Appwrite in React project: 34 minutes');
+  assert.match(reply, /6 full videos.*03:48:00 of 04:30:00/);
+  assert.match(reply, /stop at 00:42:00 in “Adding form and slug values”/);
+  assert.match(reply, /00:02:00 over/);
+  assert.doesNotMatch(reply, /Lesson 0|Lesson 8/);
+  const exact = await ask('Which videos fit in 0:46:00?');
+  assert.match(exact, /1 full video .*00:46:00 of 00:46:00/);
+  assert.doesNotMatch(exact, /stop at|over/);
+  tasks[0].sec++;
+  assert.match(await ask('Which videos fit in 46 minutes?'), /00:00:01 over/);
+  tasks[0].done = true;
+  assert.match(await ask('What can I watch today in 17 minutes at 2x?'), /1 full video at 2×.*00:17:00 of 00:17:00/);
+  assert.match(await ask('start from an unknown video'), /couldn’t identify/);
+});
+
 test('chat shares dashboard duration progress even when video count gives a different percentage', async () => {
   const elements = {};
   const element = id => elements[id] ||= {

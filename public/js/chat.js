@@ -1,7 +1,7 @@
 'use strict';
 
 window.StudyChat = function (currentProject, getProjects) {
-  const { $, parseStudyTime, getProjectMetrics, formatStudyDuration } = window.AppUtils;
+  const { $, parseStudyTime, parseDuration, formatTimestamp, getProjectMetrics, formatStudyDuration } = window.AppUtils;
   const dialog = $('studyChat');
   const input = $('chatQuestion');
   const include = $('includeQueue');
@@ -10,6 +10,75 @@ window.StudyChat = function (currentProject, getProjects) {
   const scroll = $('chatScroll');
   let history = [];
   let pending = null;
+  let sessionPlan = null;
+
+  // Calculate a single viewing session locally using the full queue and exact durations.
+  function viewingSession(text, project) {
+    if (!include.checked || !project) return null;
+    const start = text.match(/\b(?:start(?:ing)?|begin(?:ning)?)\s+(?:from|with|at)\s+(.+)/i);
+    const clock = text.match(/\b\d{1,3}([.:])\d{1,2}\1\d{1,2}\b/);
+    const units = text.match(/\b(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)\b(?:\s*(?:and\s+)?(\d+)\s*(?:minutes?|mins?|m)\b)?/i);
+    const mins = text.match(/\b(\d+)\s*(?:minutes?|mins?|m)\b/i);
+    const rate = text.match(/\b(\d+(?:\.\d+)?)\s*[x×](?!\w)/i);
+    const followUp = sessionPlan && (start || (rate && /\b(what if|instead|what about|how about)\b/i.test(text)));
+    if (/\b(?:days?|weeks?|tomorrow|daily|per day|deadline|din)\b/i.test(text)) return null;
+    if (!followUp && !clock && !(/\b(?:today|tonight|session|sequence|which videos?|what can I watch)\b/i.test(text) && (units || mins))) return null;
+    if (!followUp && !/\b(?:watch|complete|finish|videos?|playlist|queue|sequence|session|series|lessons?)\b/i.test(text)) return null;
+
+    // A duration following a quoted lesson title describes that lesson, not a new budget.
+    const budgetText = start ? text.slice(0, start.index) : text;
+    const hasBudget = match => match && match.index < budgetText.length;
+    const limit = hasBudget(clock) ? parseDuration(clock[0])
+      : hasBudget(units) ? Math.floor(Number(units[1]) * 3600 + Number(units[2] || 0) * 60)
+      : hasBudget(mins) ? Number(mins[1]) * 60 : sessionPlan?.limit;
+    if (!limit) return 'Enter a positive time limit in hours, minutes and seconds, for example 4:30:00.';
+    const speed = rate ? Number(rate[1]) : (followUp && sessionPlan.speed) || Number(project.speedMultiplier) || 1;
+    if (!(speed > 0 && speed <= 3)) return 'Choose a playback speed above zero and up to 3×.';
+    const videos = project.tasks.filter(t => t.videoId);
+    const normalize = value => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    let first = followUp ? sessionPlan.first : 0;
+    if (start) {
+      const title = normalize(start[1].split(/:\s*\d|\s+for\s+\d/i)[0]);
+      const number = title.match(/^(?:video\s*)?(\d+)(?:st|nd|rd|th)?(?: video)?$/);
+      if (number) first = Number(number[1]) - 1;
+      else {
+        const matches = videos.map((v, i) => ({ name: normalize(v.name), i }))
+          .filter(v => title && (v.name.includes(title) || title.includes(v.name)));
+        const exact = matches.find(v => v.name === title);
+        first = exact?.i ?? (matches.length === 1 ? matches[0].i : -1);
+      }
+      if (first < 0 || first >= videos.length) {
+        sessionPlan = { limit, speed, first: 0 };
+        return 'I couldn’t identify the starting video. Try “start from video 18” or paste its full title.';
+      }
+    }
+    sessionPlan = { limit, first, speed };
+    const capacity = Math.floor(limit * speed);
+    let used = 0;
+    const lines = [];
+    let next;
+    for (let i = first; i < videos.length; i++) {
+      const video = videos[i];
+      if (video.done) continue;
+      if (used + video.sec > capacity) {
+        next = video;
+        break;
+      }
+      used += video.sec;
+      lines.push(`${i + 1}. ${video.name} (${formatTimestamp(video.sec)})`);
+    }
+    const duration = seconds => formatTimestamp(seconds, true);
+    const spare = capacity - used;
+    if (!lines.length && !next) return 'There are no pending videos from that point onward.';
+    const summary = [`${lines.length} full video${lines.length === 1 ? '' : 's'} at ${speed}× · ${duration(Math.ceil(used / speed))} of ${duration(limit)}`];
+    if (lines.length) summary.push(lines.join('\n'));
+    if (next && spare > 0) {
+      summary.push(`To stay within your limit, stop at ${duration(spare)} in “${next.name}”. Finishing it would put you ${duration(Math.ceil((next.sec - spare) / speed))} over.`);
+    } else if (!next && spare > 0) {
+      summary.push(`Queue finished with ${duration(Math.floor(spare / speed))} to spare.`);
+    }
+    return summary.join('\n\n');
+  }
 
   function snapshot(project) {
     if (!include.checked) return null;
@@ -55,6 +124,7 @@ window.StudyChat = function (currentProject, getProjects) {
   }
 
   function clear() {
+    sessionPlan = null;
     pending?.abort();
     pending = null;
     history = [];
@@ -104,7 +174,6 @@ window.StudyChat = function (currentProject, getProjects) {
     if (!text || pending) return;
     const controller = new AbortController();
     pending = controller;
-    const context = snapshot(currentProject());
     const question = { role: 'user', text };
     const row = message('user', text);
     $('chatWelcome').hidden = true;
@@ -113,6 +182,15 @@ window.StudyChat = function (currentProject, getProjects) {
     status.textContent = 'StudyMate is thinking…';
     scroll.scrollTop = scroll.scrollHeight;
     try {
+      const answer = viewingSession(text, currentProject());
+      if (answer) {
+        message('model', answer);
+        history = [...history, question, { role: 'model', text: answer.slice(0, 4000) }].slice(-8);
+        status.textContent = '';
+        return;
+      }
+      sessionPlan = null;
+      const context = snapshot(currentProject());
       const { data } = await window.AppApi.getClient().auth.getSession();
       if (!data.session) throw new Error('Sign in again to use chat.');
       const response = await fetch('/api/chat', {
